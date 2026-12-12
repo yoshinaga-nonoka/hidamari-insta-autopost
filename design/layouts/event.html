@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- イベント告知: Canva「イベント告知 A（生成り）」を踏襲。上に写真、下に日付・時間・タイトル。
+     差し替え: {{TAG}}=EVENT / {{PHOTO}} / {{DATE}}=12.20 / {{DOW}}=SAT / {{TIME}}=8:00–12:00 / {{TITLE}} / {{SUB}} -->
+<html lang="ja"><head><meta charset="utf-8"><link rel="stylesheet" href="../base.css">
+<style>
+  .photo { position: absolute; left: 40px; right: 40px; top: 122px; height: 600px;
+           background-color: #E4D9C9; }  /* 写真がないときは {{PHOTO}} に ../assets/shadow.jpg（Canvaと同じ光と影の写真）を入れる */
+  .when { position: absolute; left: 60px; top: 722px; display: flex; align-items: baseline; gap: 10px; }
+  .date { font-size: 150px; font-weight: 400; letter-spacing: .05em; line-height: 1.25; }
+  .dow { font-family: var(--latin); font-size: 52px; letter-spacing: .2em; color: var(--gold); }
+  .time { position: absolute; left: 68px; top: 905px; font-family: var(--latin); font-size: 42px; letter-spacing: .2em; }
+  .title { position: absolute; left: 58px; right: 58px; top: 975px; font-size: 86px; font-weight: 400;
+           letter-spacing: .05em; line-height: 1.3; }
+  .sub { position: absolute; left: 64px; right: 64px; top: 1110px; font-size: 33px; font-weight: 500; letter-spacing: .1em; }
+  .footer-rule { background: var(--line); opacity: 1; height: 4px; bottom: 104px; }
+</style></head>
+<body>
+  <div class="brand">Hidamari Cafe</div>
+  <div class="tag">{{TAG}}</div>
+  <div class="photo" style="background-image:url('{{PHOTO}}')"></div>
+  <div class="when"><span class="date">{{DATE}}</span><span class="dow">{{DOW}}</span></div>
+  <div class="time">{{TIME}}</div>
+  <h1 class="title jp">{{TITLE}}</h1>
+  <p class="sub jp">{{SUB}}</p>
+  <div class="footer-rule"></div>
+  <div class="footer">陽だまりcafe ｜ @hidamaricafe_morning</div>
+</body></html>

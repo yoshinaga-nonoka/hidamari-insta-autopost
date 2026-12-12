@@ -1,0 +1,31 @@
+/* 陽だまりcafe 投稿デザインの共通ルール（Canvaテンプレート「A（生成り）」「写真に白文字の雑誌風」を踏襲）
+   色・フォント・ヘッダー・フッターはここで固定する。Canva側と同じ値を使う。 */
+@import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600&family=Jost:wght@200;300;400&display=block');
+
+:root {
+  --kinari: #F5F0E8;       /* 生成りの背景 */
+  --ink: #473825;          /* 文字の焦げ茶（Canvaと同じ） */
+  --gold: #C89C3A;         /* アクセントの金（曜日・INFORMATION） */
+  --line: #CDB98F;         /* 金の細線 */
+  --rule: #8C7B66;         /* フッター上の線 */
+  --mincho: 'Shippori Mincho', serif;   /* 日本語の見出し・本文 */
+  --latin: 'Jost', sans-serif;          /* 英字（HIDAMARI CAFE、日付など） */
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1350px; overflow: hidden; }
+body { background: var(--kinari); color: var(--ink); font-family: var(--mincho); position: relative; }
+
+/* ヘッダー: 左に HIDAMARI CAFE、右に種別の枠 */
+.brand { position: absolute; left: 58px; top: 54px; font-family: var(--latin); font-weight: 400;
+         font-size: 22px; letter-spacing: .3em; text-transform: uppercase; }
+.tag { position: absolute; right: 42px; top: 40px; min-width: 168px; height: 54px; padding: 0 20px;
+       display: flex; align-items: center; justify-content: center; border: 1.5px solid currentColor;
+       font-family: var(--latin); font-size: 22px; letter-spacing: .14em; text-transform: uppercase; }
+
+/* フッター: 細線＋「陽だまりcafe | @hidamaricafe_morning」 */
+.footer-rule { position: absolute; left: 40px; right: 40px; bottom: 96px; height: 2px; background: var(--rule); opacity: .7; }
+.footer { position: absolute; left: 0; right: 0; bottom: 40px; text-align: center; font-size: 23px; letter-spacing: .2em; }
+
+.jp { word-break: auto-phrase; text-wrap: balance; }
+.photo { background-size: cover; background-position: center; }

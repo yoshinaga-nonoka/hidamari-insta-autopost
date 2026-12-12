@@ -1,0 +1,29 @@
+# 陽だまりcafe Instagram 自動投稿
+
+台帳（Google スプレッドシート）に入った投稿を、Claude が毎日デザインして予約し、GitHub Actions が時刻どおりに Instagram へ投稿する仕組みです。素材が足りない投稿は Discord に入力フォームのリンクが届きます。
+
+## 流れ
+1. スタッフ: Discord に届いたリンクから素材入力フォームに入力／ネタ提案フォームで投稿ネタを出す
+2. 確認担当: 台帳で内容を見て「投稿OK」にする
+3. Claude（毎日 7:47 と 16:47）: 台帳を整え、足りない素材を Discord に通知し、「投稿OK」をデザインして `images/` と `queue/` に置く（手順は `TASK.md`）
+4. GitHub Actions（15分ごと＋push 時）: 時刻が来た `queue/` を Instagram に投稿し、`notify/pending/` を Discord に送る
+
+## フォルダ
+| 場所 | 中身 |
+| --- | --- |
+| `queue/` | 予約中の投稿（日時・キャプション・画像のパス） |
+| `posted/` `failed/` | 投稿の結果 |
+| `images/` | 投稿画像（公開URLとして Instagram が読み込む） |
+| `notify/pending/` | Discord に送るメッセージ |
+| `design/` | デザインのルール・レイアウト・書き出しスクリプト |
+| `gas/create_forms.gs` | 2つの Google フォームを作るスクリプト（1回だけ実行） |
+
+## GitHub Secrets
+| 名前 | 中身 |
+| --- | --- |
+| `IG_USER_ID` | Instagram ビジネスアカウントのユーザーID |
+| `IG_ACCESS_TOKEN` | Facebook ログインで取得した、期限のないページアクセストークン |
+| `DISCORD_WEBHOOK_URL` | 通知先チャンネルの Webhook URL |
+
+## 手動で動かす
+GitHub の Actions タブ › 「Instagram投稿とDiscord通知」› Run workflow。
