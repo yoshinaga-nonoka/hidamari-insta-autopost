@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>使い方 ｜ 陽だまりcafe インスタ自動投稿</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">HIDAMARI CAFE</div>
+  <h1>インスタ自動投稿の使い方</h1>
+  <nav><a class="on" href="index.html">使い方</a><a href="spec.html">しくみ（仕様）</a></nav>
+</header>
+<main>
+
+<div class="lead">
+  <p style="margin:0">素材（写真とひとことメモ）をフォームで送るだけで、デザイン・文章づくり・予約・投稿までを自動で行う仕組みです。
+  スタッフのみなさんがやることは、<strong>Discordに届いたリンクから素材を送ること</strong>と、<strong>投稿したいネタを提案すること</strong>の2つだけです。</p>
+</div>
+
+<h2>全体の流れ<small>FLOW</small></h2>
+<ol class="steps">
+  <li><span class="who">スタッフ</span><strong>素材を送る</strong><br>投稿日の約1週間前から、素材が足りない投稿について Discord に「入力フォーム」のリンクが届きます。開いて、分かる項目だけ入れて送信します。</li>
+  <li><span class="who">確認担当</span><strong>内容を確認して「投稿OK」にする</strong><br>素材がそろうと Discord に「内容がそろいました」と届きます。投稿管理表（台帳）で内容を見て、ステータスを「投稿OK」に変えます。</li>
+  <li><span class="who ai">AI</span><strong>デザインして予約する</strong><br>毎日 7:47 と 16:47 に、AI が「投稿OK」の投稿の画像とキャプションを作って予約します。Discord に「予約しました」と画像のリンクが届きます。</li>
+  <li><span class="who auto">自動</span><strong>時刻どおりに投稿</strong><br>予約の時刻になると Instagram に投稿され、Discord に「✅ 投稿しました」とリンクが届きます。</li>
+</ol>
+
+<h2>スタッフがやること<small>FOR STAFF</small></h2>
+<h3>① Discord のリンクから素材を送る</h3>
+<p>通知の例：</p>
+<pre>12/19(金) 11:30 季節限定「おでんモーニング」 足りないもの: 写真、価格 → 入力フォーム: https://…</pre>
+<ul>
+  <li>リンクを開くと<strong>投稿IDが自動で入っています</strong>。そのまま変えないでください。</li>
+  <li>分かる項目だけ入れて送信してOKです。足りないものは翌日以降もう一度お知らせが届きます（1日1回まで）。</li>
+  <li>同じリンクから<strong>送り直すと、新しい内容で上書き</strong>されます。間違えたときもそのまま送り直してください。</li>
+</ul>
+
+<table>
+  <tr><th style="width:30%">項目</th><th>書き方のコツ</th></tr>
+  <tr><td>写真</td><td>料理や店内が主役の写真を1枚。明るく、ピントの合ったもの。縦長でも横長でも大丈夫です（AIが切り抜き位置を調整します）。</td></tr>
+  <tr><td>画像に入れる見出し</td><td>メニュー名など。<strong>14文字くらいまで</strong>が目安です。長いと短くされることがあります。</td></tr>
+  <tr><td>価格</td><td>税込の数字だけ（例: <code>680</code>）。</td></tr>
+  <tr><td>本文素材</td><td>伝えたいことをメモ書きで。味・おすすめポイント・期間・日時など。<strong>文章はAIが整えます</strong>。ここに書いていない事実（値段・日付・材料など）はAIが勝手に足しません。</td></tr>
+  <tr><td>追加ハッシュタグ</td><td>任意。<strong>1投稿のハッシュタグは定番タグと合わせて3個まで</strong>です（下の「投稿のルール」参照）。</td></tr>
+</table>
+
+<h3>② 投稿ネタを提案する</h3>
+<p>「こんな投稿をしたい」を<strong>ネタ提案フォーム</strong>から気軽に送ってください。種類・テーマ・投稿したい日（任意）を入れるだけです。
+採用されると投稿予定に入り、必要な素材は Discord でお知らせが届きます。新しい提案は Discord のまとめにも載ります。</p>
+
+<div class="note">投稿管理表（台帳）と2つのフォームのリンクは、Discord のピン留めメッセージにあります。見つからないときは ののかさんに聞いてください。</div>
+
+<h2>確認担当がやること<small>FOR REVIEWER</small></h2>
+<ul>
+  <li>Discord に「内容がそろいました」と届いたら、台帳の「投稿予定」タブでその行を見て、問題なければステータス（J列）を<strong>「投稿OK」</strong>にします。</li>
+  <li><strong>「投稿OK」にしない限り、絶対に投稿されません。</strong>迷ったら「確認待ち」のままにしておけば大丈夫です。</li>
+  <li>予約後、Discord に届く画像リンクで仕上がりを確認できます。直したいときは台帳の見出し・本文・写真を直すと、次の自動実行（7:47 / 16:47）で作り直されます。</li>
+</ul>
+
+<h2>ステータスの意味<small>STATUS</small></h2>
+<div class="flow"><span>下書き</span><i>→</i><span>確認待ち</span><i>→</i><span>投稿OK</span><i>→</i><span>予約済み</span><i>→</i><span>投稿済み</span></div>
+<table>
+  <tr><th style="width:22%">ステータス</th><th>意味</th><th style="width:22%">だれが変える</th></tr>
+  <tr><td>下書き</td><td>予定だけ入っていて、素材がまだそろっていない</td><td>AI（予定を自動で作る）</td></tr>
+  <tr><td>確認待ち</td><td>必要な素材がそろった。確認担当のチェック待ち</td><td>AI</td></tr>
+  <tr><td><strong>投稿OK</strong></td><td>確認済み。次の自動実行でデザイン・予約される</td><td><strong>確認担当（人）</strong></td></tr>
+  <tr><td>予約済み</td><td>画像とキャプションができて、投稿時刻を待っている</td><td>AI</td></tr>
+  <tr><td>投稿済み</td><td>Instagram に公開された（K列に投稿のリンク）</td><td>AI</td></tr>
+  <tr><td>見送り / 取消</td><td>今回は投稿しない。予約済みだった場合は予約も消える</td><td>人</td></tr>
+</table>
+
+<h2>いつ何が起きるか<small>TIMING</small></h2>
+<table>
+  <tr><th style="width:30%">タイミング</th><th>起きること</th></tr>
+  <tr><td>毎日 7:47 と 16:47</td><td>AI が台帳を整理（予定行の追加・フォームの回答の反映・不足チェック）し、Discord にまとめを1通送り、「投稿OK」をデザインして予約します。</td></tr>
+  <tr><td>投稿日の約7日前から</td><td>素材が足りない投稿について、1日1回 Discord に入力フォームのリンクが届きます。</td></tr>
+  <tr><td>種別ごとの締め切りを過ぎたとき</td><td>通知の先頭に「⚠️締め切りを過ぎています」と担当者名が付きます。</td></tr>
+  <tr><td>15分ごと</td><td>投稿時刻が来た予約を Instagram に投稿します。そのため実際の投稿は<strong>予定時刻から最大15分ほど遅れる</strong>ことがあります。</td></tr>
+  <tr><td>投稿のあと</td><td>Discord に「✅ 投稿しました」と投稿のリンクが届きます。</td></tr>
+</table>
+
+<h3>いまの投稿ラインナップ（仮）</h3>
+<table>
+  <tr><th>曜日</th><th>時刻</th><th>種別</th></tr>
+  <tr><td>月</td><td>11:30</td><td>新メニュー</td></tr>
+  <tr><td>水</td><td>15:00</td><td>日常・スタッフ</td></tr>
+  <tr><td>金</td><td>11:30</td><td>季節限定</td></tr>
+  <tr><td>日</td><td>18:00</td><td>お知らせ</td></tr>
+</table>
+<p>最新のラインナップは台帳の「ラインナップ」タブ、種別ごとに必要な素材と締め切りは「必要情報」タブで確認できます。</p>
+
+<h2>投稿のルール<small>RULES</small></h2>
+<ul>
+  <li><strong>ハッシュタグは1投稿につき3個まで</strong>（定番タグと追加タグを合わせて）。</li>
+  <li>文章はやわらかい「です・ます」。絵文字は1投稿に2〜3個まで。</li>
+  <li>本文素材にない事実（価格・日付・材料など）は書きません。間違いを見つけたら台帳を直してください。</li>
+  <li>デザインの色・フォント・ロゴ位置はお店のテンプレートに固定です。</li>
+</ul>
+
+<h3>デザインの見本</h3>
+<div class="samples">
+  <figure><img src="img/notice.jpg" alt="お知らせの見本"><figcaption>お知らせ</figcaption></figure>
+  <figure><img src="img/event.jpg" alt="イベントの見本"><figcaption>イベント</figcaption></figure>
+  <figure><img src="img/magazine.jpg" alt="新メニュー・季節限定・営業報告・日常の見本"><figcaption>新メニュー・季節限定・日常など</figcaption></figure>
+</div>
+
+<h2>こんなときは<small>Q&amp;A</small></h2>
+<table>
+  <tr><th style="width:36%">こんなとき</th><th>やること</th></tr>
+  <tr><td>予約した投稿をやめたい</td><td>台帳のステータスを「取消」か「見送り」にします。次の自動実行で予約が消えます。投稿時刻の直前なら ののかさんに連絡してください。</td></tr>
+  <tr><td>投稿日時を変えたい</td><td>台帳の投稿日・時刻を直します。予約済みでも次の自動実行で反映されます。</td></tr>
+  <tr><td>Discord に「❌ 投稿に失敗しました」と来た</td><td>台帳のその行が「確認待ち」に戻り、メモ欄に理由が入ります。ののかさんに知らせてください。</td></tr>
+  <tr><td>「予定時刻を大きく過ぎたため公開を止めました」と来た</td><td>6時間以上遅れた投稿は自動で止まります。台帳の日時を直して「投稿OK」にし直してください。</td></tr>
+  <tr><td>イベントの投稿で「イベントの日時」が足りないと言われる</td><td>本文素材にイベント当日の日付と時間を書いてください（投稿日とは別です）。</td></tr>
+  <tr><td>写真がない</td><td>お知らせ・イベントは写真なしでも作れます。新メニュー・季節限定・日常など写真が主役の種別は、写真が届くまで作られません。</td></tr>
+</table>
+
+</main>
+<footer>陽だまりcafe ｜ @hidamaricafe_morning</footer>
+</body>
+</html>
