@@ -34,20 +34,22 @@
 <table>
   <tr><th style="width:12%">列</th><th style="width:26%">項目</th><th>内容</th></tr>
   <tr><td>A / B</td><td>投稿日 / 投稿時刻</td><td>公開する日時</td></tr>
-  <tr><td>C</td><td>種別</td><td>お知らせ・イベント・営業報告・新メニュー・季節限定・日常・スタッフ</td></tr>
-  <tr><td>D</td><td>見出し</td><td>画像に入れる文字（14文字目安）</td></tr>
-  <tr><td>E</td><td>写真</td><td>Google Drive のリンク</td></tr>
-  <tr><td>F</td><td>本文素材</td><td>キャプションと画像の元になる事実メモ</td></tr>
-  <tr><td>G / H</td><td>追加タグ / 定番タグ</td><td>H は種別から自動。G と合わせて3個まで</td></tr>
-  <tr><td>I</td><td>担当者</td><td>素材の担当</td></tr>
-  <tr><td>J</td><td>ステータス</td><td>下書き → 確認待ち → 投稿OK → 予約済み → 投稿済み ／ 見送り ／ 取消</td></tr>
-  <tr><td>K</td><td>完成画像リンク</td><td>予約時は GitHub 上の画像、投稿後は Instagram の permalink</td></tr>
-  <tr><td>L</td><td>メモ</td><td>内容の目安・エラー理由など</td></tr>
-  <tr><td>M</td><td>価格</td><td>税込の数字</td></tr>
-  <tr><td>N</td><td>投稿ID</td><td><code>YYYYMMDD-HHMM</code>（重複時は <code>-2</code> など）。フォームとファイル名の共通キー</td></tr>
-  <tr><td>O</td><td>不足している情報</td><td>AI が書く（例: 写真、価格）</td></tr>
-  <tr><td>P</td><td>最終通知日</td><td>同じ日に2回通知しないための記録</td></tr>
+  <tr><td>C</td><td>投稿形式</td><td>フィード・ストーリー・リール（空ならフィード）</td></tr>
+  <tr><td>D</td><td>種別</td><td>お知らせ・イベント・営業報告・新メニュー・季節限定・日常・スタッフ</td></tr>
+  <tr><td>E</td><td>見出し</td><td>画像に入れる文字（14文字目安）</td></tr>
+  <tr><td>F</td><td>写真・動画</td><td>Google Drive のリンク（複数可）</td></tr>
+  <tr><td>G</td><td>本文素材</td><td>キャプションと画像の元になる事実メモ</td></tr>
+  <tr><td>H / I</td><td>追加タグ / 定番タグ</td><td>定番タグは種別から自動。合わせて3個まで</td></tr>
+  <tr><td>J</td><td>担当者</td><td>素材の担当</td></tr>
+  <tr><td>K</td><td>ステータス</td><td>下書き → 確認待ち → 投稿OK → 予約済み → 投稿済み ／ 見送り ／ 取消</td></tr>
+  <tr><td>L</td><td>完成画像リンク</td><td>予約時は GitHub 上の画像、投稿後は Instagram の permalink</td></tr>
+  <tr><td>M</td><td>メモ</td><td>内容の目安・エラー理由など</td></tr>
+  <tr><td>N</td><td>価格</td><td>税込の数字</td></tr>
+  <tr><td>O</td><td>投稿ID</td><td><code>YYYYMMDD-HHMM</code>（重複時は <code>-2</code> など）。フォームとファイル名の共通キー</td></tr>
+  <tr><td>P</td><td>不足している情報</td><td>AI が書く（例: 写真、価格）</td></tr>
+  <tr><td>Q</td><td>最終通知日</td><td>同じ日に2回通知しないための記録</td></tr>
 </table>
+<p>自動タスクは列を位置ではなく見出しの名前で探すので、列の順番を入れ替えても動きます。</p>
 <h3>そのほかのタブ</h3>
 <table>
   <tr><th style="width:26%">タブ</th><th>内容</th></tr>
@@ -73,6 +75,15 @@
   <li>1コミットにまとめて main に push</li>
 </ol>
 <p>詳しい手順は <a href="https://github.com/yoshinaga-nonoka/hidamari-insta-autopost/blob/main/TASK.md">TASK.md</a>。</p>
+
+<h2>投稿形式<small>FORMAT</small></h2>
+<table>
+  <tr><th style="width:16%">形式</th><th>作るもの</th><th>投稿のしかた</th></tr>
+  <tr><td>フィード</td><td>デザイン画像 1080×1350（4:5）。写真が2〜10枚ならカルーセル（1枚目デザイン＋写真）</td><td>画像URLを Graph API に渡す</td></tr>
+  <tr><td>ストーリー</td><td>9:16 の画像（<code>design/layouts/story.html</code>）または60秒までの動画。キャプションなし</td><td>画像はURL、動画は <code>videos/</code> から直接アップロード</td></tr>
+  <tr><td>リール</td><td>スタッフ撮影の縦動画（2分半程度まで）＋カバー画像</td><td><code>videos/</code> から直接アップロードし、投稿後にファイルを消す</td></tr>
+</table>
+<div class="note">スタンプ（リンク・アンケートなど）は API で付けられないため、必要なストーリーは手動で投稿します。</div>
 
 <h2>デザイン<small>DESIGN</small></h2>
 <ul>
