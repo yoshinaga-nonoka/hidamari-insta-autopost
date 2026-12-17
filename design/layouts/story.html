@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- ストーリー／リールのカバー（1080×1920・縦9:16）: 「写真に白文字の雑誌風」を縦長にしたもの。
+     上の約250pxと下の約340pxはInstagramの表示（アイコン・返信欄）で隠れるので、文字は入れない。
+     リールのカバーはプロフィール一覧で中央の 3:4 だけ見えるので、見出しは中央寄りにしてある。
+     差し替え: {{TAG}}=NEW MENU など / {{PHOTO}} / {{EN1}} {{EN2}}（RULES.md の表どおり）/ {{TITLE}} / {{SUB}} / {{META}} -->
+<html lang="ja"><head><meta charset="utf-8"><meta name="canvas" content="1080x1920"><link rel="stylesheet" href="../base.css">
+<style>
+  html, body { height: 1920px; }
+  body { color: #fff; background: #3a2c1f; }
+  .photo { position: absolute; inset: 0; }
+  .shade-top { position: absolute; left: 0; right: 0; top: 0; height: 760px;
+               background: linear-gradient(to bottom, rgba(30,22,14,.5), rgba(30,22,14,0)); }
+  .shade-bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 1000px;
+                  background: linear-gradient(to top, rgba(30,22,14,.85), rgba(30,22,14,0)); }
+  .brand { top: 270px; color: #fff; }
+  .tag { top: 256px; color: #fff; }
+  .en { position: absolute; left: 44px; top: 350px; font-family: var(--latin); font-weight: 200;
+        font-size: 128px; line-height: 1.1; letter-spacing: .12em; }
+  .text { position: absolute; left: 56px; right: 56px; bottom: 470px; }
+  .title { font-size: 84px; font-weight: 400; letter-spacing: .06em; line-height: 1.3; }
+  .sub { font-size: 34px; letter-spacing: .1em; margin-top: 20px; }
+  .meta { font-family: var(--latin); font-size: 30px; letter-spacing: .08em; margin-top: 24px; opacity: .92; }
+  .footer-rule { background: rgba(255,255,255,.55); bottom: 420px; height: 2px; opacity: 1; }
+  .footer { text-align: left; left: 56px; bottom: 360px; font-size: 24px; font-family: var(--latin); letter-spacing: .08em;
+            display: flex; align-items: center; gap: 14px; }
+  .footer .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--gold); }
+</style></head>
+<body>
+  <div class="photo" style="background-image:url('{{PHOTO}}')"></div>
+  <div class="shade-top"></div>
+  <div class="shade-bottom"></div>
+  <div class="brand">Hidamari Cafe</div>
+  <div class="tag">{{TAG}}</div>
+  <div class="en">{{EN1}}<br>{{EN2}}</div>
+  <div class="text">
+    <h1 class="title jp">{{TITLE}}</h1>
+    <p class="sub jp">{{SUB}}</p>
+    <p class="meta">{{META}}</p>
+  </div>
+  <div class="footer-rule"></div>
+  <div class="footer"><span class="dot"></span>陽だまりcafe ｜ @hidamaricafe_morning</div>
+</body></html>
