@@ -24,7 +24,7 @@ function createForms() {
     .setValidation(FormApp.createTextValidation().requireNumber().build());
   f1.addParagraphTextItem().setTitle('本文素材（伝えたいこと・メモ書きでOK）')
     .setHelpText('味・おすすめポイント・期間など。文章はAIが整えます');
-  f1.addTextItem().setTitle('追加ハッシュタグ（任意）');
+  f1.addTextItem().setTitle('追加ハッシュタグ（任意）').setHelpText('ハッシュタグは定番タグと合わせて1投稿3個までです');
   f1.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
 
   // 事前入力URL（{ID} の部分に投稿IDが入る）

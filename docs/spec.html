@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>しくみ（仕様） ｜ 陽だまりcafe インスタ自動投稿</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">HIDAMARI CAFE</div>
+  <h1>インスタ自動投稿のしくみ（仕様）</h1>
+  <nav><a href="index.html">使い方</a><a class="on" href="spec.html">しくみ（仕様）</a></nav>
+</header>
+<main>
+
+<div class="lead"><p style="margin:0">運用担当・メンテナンスする人向けのページです。日々の使い方は「<a href="index.html">使い方</a>」を見てください。日付・時刻はすべて日本時間です。</p></div>
+
+<h2>構成<small>ARCHITECTURE</small></h2>
+<div class="flow"><span>Googleフォーム</span><i>→</i><span>投稿管理表（Googleスプレッドシート）</span><i>→</i><span>Claude 定期タスク</span><i>→</i><span>GitHub（images/・queue/）</span><i>→</i><span>GitHub Actions</span><i>→</i><span>Instagram ／ Discord</span></div>
+<table>
+  <tr><th style="width:26%">部品</th><th>役割</th></tr>
+  <tr><td>Google フォーム ×2</td><td>素材入力フォーム（投稿IDを事前入力したリンクで開く）と、ネタ提案フォーム。回答は台帳の「素材入力の回答」「ネタ提案の回答」タブに入る。<code>gas/create_forms.gs</code> で作成。</td></tr>
+  <tr><td>投稿管理表（台帳）</td><td>すべての投稿の予定・素材・ステータスを持つ唯一の正。</td></tr>
+  <tr><td>Claude 定期タスク</td><td>毎日 7:47 / 16:47 に <a href="https://github.com/yoshinaga-nonoka/hidamari-insta-autopost/blob/main/TASK.md">TASK.md</a> の手順を実行。台帳の整理、Discord 通知文の作成、画像デザイン、予約ファイルの作成、main への push。</td></tr>
+  <tr><td>GitHub リポジトリ</td><td>画像（<code>images/</code>）と予約（<code>queue/</code>）、結果（<code>posted/</code> <code>failed/</code>）、通知（<code>notify/</code>）を置く。公開リポジトリなので、画像は raw.githubusercontent.com の公開URLとして Instagram に渡せる。</td></tr>
+  <tr><td>GitHub Actions</td><td><code>.github/workflows/publish.yml</code>。15分ごと（毎時 7・22・37・52 分）と、queue/・notify/pending/ への push 時に動き、時刻の来た投稿を Instagram Graph API で公開し、通知を Discord Webhook に送る。</td></tr>
+</table>
+<div class="note">Claude のクラウド環境からは Instagram（graph.facebook.com）や Discord に直接つなげないため、外部への送信はすべて GitHub Actions が行います。費用は0円（GitHub・Google・Discord の無料枠）。</div>
+
+<h2>台帳の構成<small>SPREADSHEET</small></h2>
+<h3>投稿予定タブ</h3>
+<table>
+  <tr><th style="width:12%">列</th><th style="width:26%">項目</th><th>内容</th></tr>
+  <tr><td>A / B</td><td>投稿日 / 投稿時刻</td><td>公開する日時</td></tr>
+  <tr><td>C</td><td>投稿形式</td><td>フィード・ストーリー・リール（空ならフィード）</td></tr>
+  <tr><td>D</td><td>種別</td><td>お知らせ・イベント・営業報告・新メニュー・季節限定・日常・スタッフ</td></tr>
+  <tr><td>E</td><td>見出し</td><td>画像に入れる文字（14文字目安）</td></tr>
+  <tr><td>F</td><td>写真・動画</td><td>Google Drive のリンク（複数可）</td></tr>
+  <tr><td>G</td><td>本文素材</td><td>キャプションと画像の元になる事実メモ</td></tr>
+  <tr><td>H / I</td><td>追加タグ / 定番タグ</td><td>定番タグは種別から自動。合わせて3個まで</td></tr>
+  <tr><td>J</td><td>担当者</td><td>素材の担当</td></tr>
+  <tr><td>K</td><td>ステータス</td><td>下書き → 確認待ち → 投稿OK → 予約済み → 投稿済み ／ 見送り ／ 取消</td></tr>
+  <tr><td>L</td><td>完成画像リンク</td><td>予約時は GitHub 上の画像、投稿後は Instagram の permalink</td></tr>
+  <tr><td>M</td><td>メモ</td><td>内容の目安・エラー理由など</td></tr>
+  <tr><td>N</td><td>価格</td><td>税込の数字</td></tr>
+  <tr><td>O</td><td>投稿ID</td><td><code>YYYYMMDD-HHMM</code>（重複時は <code>-2</code> など）。フォームとファイル名の共通キー</td></tr>
+  <tr><td>P</td><td>不足している情報</td><td>AI が書く（例: 写真、価格）</td></tr>
+  <tr><td>Q</td><td>最終通知日</td><td>同じ日に2回通知しないための記録</td></tr>
+</table>
+<p>自動タスクは列を位置ではなく見出しの名前で探すので、列の順番を入れ替えても動きます。</p>
+<h3>そのほかのタブ</h3>
+<table>
+  <tr><th style="width:26%">タブ</th><th>内容</th></tr>
+  <tr><td>ラインナップ</td><td>曜日・時刻・種別・内容の目安・有効。ここから予定行（下書き）が自動で作られる</td></tr>
+  <tr><td>必要情報</td><td>種別ごとに 写真／見出し／価格／本文素材 が 必須・任意・不要 のどれか、と締め切り日数</td></tr>
+  <tr><td>設定</td><td>B2 素材入力フォームの事前入力URL（<code>{ID}</code> を投稿IDに置換）、B3 ネタ提案フォームURL、B4 通知を始める日数、B5 予定行を作る期間</td></tr>
+  <tr><td>リスト</td><td>種別・定番ハッシュタグ・担当者の選択肢</td></tr>
+  <tr><td>素材入力の回答 / ネタ提案の回答</td><td>フォームの回答。右端のチェック列（反映済み・採用・通知済み）で処理済みを管理</td></tr>
+</table>
+
+<h2>毎日の自動タスクの中身<small>DAILY TASK</small></h2>
+<ol>
+  <li>設定・必要情報・ラインナップを読む</li>
+  <li><code>posted/</code> <code>failed/</code> の結果を台帳に戻す（投稿済み＋permalink ／ 確認待ち＋エラー理由）</li>
+  <li>ラインナップから先の予定行を作る（下書き）</li>
+  <li>投稿IDを付ける</li>
+  <li>「採用」されたネタ提案を予定に追加する</li>
+  <li>素材入力の回答を、投稿IDが一致する行に上書き反映する</li>
+  <li>通知期間内の行の不足情報を調べ、そろった下書きを「確認待ち」にする</li>
+  <li>Discord のまとめを1通作る（不足素材・確認待ち・新しいネタ提案・予約完了）</li>
+  <li>「投稿OK」の行をデザインし、<code>images/&lt;ID&gt;.jpg</code> と <code>queue/&lt;ID&gt;.json</code> を作って「予約済み」にする</li>
+  <li>取消・見送り・日時変更・内容変更を予約に反映する</li>
+  <li>1コミットにまとめて main に push</li>
+</ol>
+<p>詳しい手順は <a href="https://github.com/yoshinaga-nonoka/hidamari-insta-autopost/blob/main/TASK.md">TASK.md</a>。</p>
+
+<h2>投稿形式<small>FORMAT</small></h2>
+<table>
+  <tr><th style="width:16%">形式</th><th>作るもの</th><th>投稿のしかた</th></tr>
+  <tr><td>フィード</td><td>デザイン画像 1080×1350（4:5）。写真が2〜10枚ならカルーセル（1枚目デザイン＋写真）</td><td>画像URLを Graph API に渡す</td></tr>
+  <tr><td>ストーリー</td><td>9:16 の画像（<code>design/layouts/story.html</code>）または60秒までの動画。キャプションなし</td><td>画像はURL、動画は <code>videos/</code> から直接アップロード</td></tr>
+  <tr><td>リール</td><td>スタッフ撮影の縦動画（2分半程度まで）＋カバー画像</td><td><code>videos/</code> から直接アップロードし、投稿後にファイルを消す</td></tr>
+</table>
+<div class="note">スタンプ（リンク・アンケートなど）は API で付けられないため、必要なストーリーは手動で投稿します。</div>
+
+<h2>デザイン<small>DESIGN</small></h2>
+<ul>
+  <li>1080×1350px（縦4:5）の JPEG。API が受け付ける縦長の上限が 4:5 のため。</li>
+  <li>HTML テンプレート（<code>design/layouts/</code> の notice / event / magazine）に文字と写真を入れ、<code>design/render.py</code> で書き出す。</li>
+  <li>色: 生成り #F5F0E8・焦げ茶 #473825・金 #C89C3A。フォント: Shippori Mincho（日本語）・Jost（英字）。</li>
+</ul>
+<table>
+  <tr><th>種別</th><th>レイアウト</th><th>写真</th></tr>
+  <tr><td>お知らせ</td><td>notice</td><td>不要</td></tr>
+  <tr><td>イベント</td><td>event</td><td>任意（なければ光と影の写真）</td></tr>
+  <tr><td>営業報告・新メニュー・季節限定・日常・スタッフ</td><td>magazine</td><td>必須</td></tr>
+</table>
+<p>詳しいルールは <a href="https://github.com/yoshinaga-nonoka/hidamari-insta-autopost/blob/main/design/RULES.md">design/RULES.md</a>。</p>
+
+<h2>キャプションのルール<small>CAPTION</small></h2>
+<ul>
+  <li>形: 1行目に見出し → 空行 → 本文2〜4文 → 価格（あれば）→ 空行 → ハッシュタグ</li>
+  <li><strong>ハッシュタグは定番タグと追加タグを合わせて3個まで。</strong>超えるときは定番タグを優先する。</li>
+  <li>やわらかい「です・ます」、絵文字は2〜3個まで、全体で2,200文字以内。</li>
+  <li>本文素材にない事実は足さない。</li>
+</ul>
+
+<h2>予約ファイルと結果<small>FILES</small></h2>
+<pre>queue/20261219-1130.json
+{
+  "id": "20261219-1130",
+  "type": "季節限定",
+  "title": "おでんモーニング",
+  "publish_at": "2026-12-19T11:30:00+09:00",
+  "image": "images/20261219-1130.jpg",
+  "caption": "…"
+}</pre>
+<ul>
+  <li>投稿に成功すると <code>posted/</code> に移り、<code>media_id</code>・<code>permalink</code>・<code>posted_at</code> が足される。</li>
+  <li>失敗すると <code>failed/</code> に移り、<code>error</code> が入る。予定時刻を6時間以上過ぎたものは公開せず <code>failed/</code> へ。どちらも Discord に知らせる。</li>
+  <li>Discord 宛てのメッセージは <code>notify/pending/*.json</code>（<code>{"content": "…"}</code>）。送信後は <code>notify/sent/</code> へ。2,000文字を超える分は分割して送る。</li>
+</ul>
+
+<h2>秘密の情報<small>SECRETS</small></h2>
+<p>トークンや Webhook URL は GitHub の <strong>Settings › Secrets and variables › Actions</strong> にだけ保存します。台帳・コミット・Discord・このページには書きません。</p>
+<table>
+  <tr><th style="width:34%">名前</th><th>中身</th></tr>
+  <tr><td><code>IG_USER_ID</code></td><td>Instagram ビジネスアカウントのユーザーID</td></tr>
+  <tr><td><code>IG_ACCESS_TOKEN</code></td><td>Facebook ログインで取得した、期限のないページアクセストークン</td></tr>
+  <tr><td><code>DISCORD_WEBHOOK_URL</code></td><td>通知先チャンネルの Webhook URL</td></tr>
+</table>
+<div class="note">前提: Instagram はビジネスアカウントで、Facebook ページと連携している必要があります。</div>
+
+<h2>手動で動かす・止める<small>OPERATION</small></h2>
+<ul>
+  <li><strong>すぐ投稿・通知を処理したい:</strong> GitHub の Actions タブ › 「Instagram投稿とDiscord通知」› Run workflow。</li>
+  <li><strong>自動投稿を一時停止したい:</strong> Actions タブで同じワークフローを Disable workflow にする（再開は Enable）。</li>
+  <li><strong>1件だけ止めたい:</strong> 台帳を「取消」にする。急ぐときは <code>queue/&lt;ID&gt;.json</code> を GitHub 上で削除する。</li>
+</ul>
+
+<h2>このページの更新<small>THIS PAGE</small></h2>
+<p>このページはリポジトリの <code>docs/</code> フォルダから GitHub Pages で公開しています。<code>docs/index.html</code>（使い方）と <code>docs/spec.html</code>（仕様）を直して main に入れると、数分で反映されます。リポジトリとこのページは誰でも見られるので、トークンや Webhook URL は書かないでください。台帳は Google 側の共有設定で見られる人を絞ってください。</p>
+
+</main>
+<footer>陽だまりcafe ｜ @hidamaricafe_morning</footer>
+</body>
+</html>
