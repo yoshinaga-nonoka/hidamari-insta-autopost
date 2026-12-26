@@ -2,6 +2,8 @@
 
 台帳（Google スプレッドシート）に入った投稿を、Claude が毎日デザインして予約し、GitHub Actions が時刻どおりに Instagram へ投稿する仕組みです。素材が足りない投稿は Discord に入力フォームのリンクが届きます。
 
+メンバー向けの使い方と仕様: https://yoshinaga-nonoka.github.io/hidamari-insta-autopost/ （`docs/` から GitHub Pages で公開）
+
 ## 投稿形式
 台帳の「投稿形式」列で選びます（空ならフィード）。
 
