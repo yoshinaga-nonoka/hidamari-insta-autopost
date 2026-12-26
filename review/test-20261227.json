@@ -1,25 +1,21 @@
 {
   "id": "test-20261227",
   "status": "waiting",
-  "handled": "1586418385795817585",
+  "handled": "1586422960426582120",
   "ledger": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
-  "version": 1,
+  "version": 2,
   "thread": "1586418385795817585",
   "current": {
-    "channel": "1581871649005899796",
-    "message": "1586418385795817585"
+    "channel": "1586418385795817585",
+    "message": "1586423524959195330"
   },
   "messages": [
-    "1586418385795817585"
+    "1586418385795817585",
+    "1586423524959195330"
   ],
-  "sha": "f8b597edd7f81a78e196f4c306cd7a022aaef3fcbb9fb58e1f267071269c54fd",
-  "content": "40f5a9ffc55000eb0d044a3e01b26d63198698453f1b5b8a36ecf8a1fd9a0dc2",
-  "publish_at": "2026-12-27T02:00:00+09:00",
+  "sha": "e313ffe2d8c07367d3e17651fd98692f4cd43afd93c31806190d8d580431f46d",
+  "content": "071a8208e8a54f1a6bfa8db9fb1fdd0dc9b3c40b1420c7b45e6dadd224a89ce6",
+  "publish_at": "2026-12-27T18:00:00+09:00",
   "late_notice": false,
-  "pending": {
-    "upto": "1586422960426582120",
-    "at": "2026-12-27T01:39:40.387393+09:00",
-    "tries": 1,
-    "failed": false
-  }
+  "pending": null
 }
