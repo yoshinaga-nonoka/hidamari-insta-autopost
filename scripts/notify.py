@@ -2,7 +2,8 @@
 """notify/pending/ のメッセージを Discord の Webhook に送り、送れたものを notify/sent/ に移す。
 
 必要な環境変数（GitHub Secrets）: DISCORD_WEBHOOK_URL
-メッセージの形式: {"content": "本文"}（2000文字を超える分は分割して送る）
+メッセージの形式: {"content": "本文"} の .json か、scripts/draft.py notice で暗号化した .enc
+（公開リポジトリに残るので、投稿前の内容や担当者名を含むものは .enc にする）。2000文字を超える分は分割して送る。
 """
 import json
 import os
@@ -51,9 +52,16 @@ def main():
         print("DISCORD_WEBHOOK_URL が未設定のため送信をスキップします", file=sys.stderr)
         return
     SENT.mkdir(parents=True, exist_ok=True)
-    for f in sorted(PENDING.glob("*.json")):
-        msg = json.loads(f.read_text(encoding="utf-8"))
-        send(url, msg["content"])
+    for f in sorted([*PENDING.glob("*.json"), *PENDING.glob("*.enc")]):
+        if f.suffix == ".enc":
+            token = os.environ.get("DISCORD_BOT_TOKEN")
+            if not token:
+                continue
+            import draftbox
+            content = draftbox.unseal_text(f.read_bytes(), token.strip())
+        else:
+            content = json.loads(f.read_text(encoding="utf-8"))["content"]
+        send(url, content)
         f.rename(SENT / f.name)
         print(f"sent {f.name}")
 

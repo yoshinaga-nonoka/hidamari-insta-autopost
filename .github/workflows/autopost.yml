@@ -1,0 +1,57 @@
+name: 承認と自動投稿
+
+# Discord に下書きを送り、✅ と返信を見張り、✅ のある投稿だけを予定時刻に Instagram へ出す。
+# 承認待ちの下書きがある間だけ動き続け、なくなれば終わる。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "drafts/**"
+      - "notify/pending/**"
+      - "scripts/**"
+      - ".github/workflows/autopost.yml"
+  schedule:
+    - cron: "13 */3 * * *"   # 見張りが途切れたときの保険
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+# 必ず1つずつ動かす（同時に動くと二重投稿の原因になる）。
+# 動いている実行は1分ごとに最新の main を読むので、途中で止めて差し替える必要はない。
+concurrency:
+  group: autopost
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main   # 起動のきっかけになったコミットではなく、最新の main を使う
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install --quiet pynacl==1.6.2
+      - name: 承認を見張って投稿
+        id: bot
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_CHANNEL_ID: ${{ vars.DISCORD_CHANNEL_ID }}
+          DISCORD_APPROVER_IDS: ${{ vars.DISCORD_APPROVER_IDS }}
+          CLAUDE_FIRE_TOKEN: ${{ secrets.CLAUDE_FIRE_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/bot.py
+      - name: 一時的な失敗なら10分後に再開
+        if: failure() && steps.bot.outputs.retry != 'no'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 600
+          gh workflow run autopost.yml --ref main --repo "$GITHUB_REPOSITORY"

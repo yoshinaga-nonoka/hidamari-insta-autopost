@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""下書きを暗号化して drafts/<投稿ID>.enc を作る（Claude が使う）。
+
+使い方: python3 scripts/draft.py design/work/<投稿ID>
+        python3 scripts/draft.py answer <answer.json>      （返信への答えだけ。drafts/answers/<投稿ID>.enc を作る）
+        python3 scripts/draft.py ledger <ledger.json>      （台帳の行の指紋を表示する。review/<投稿ID>.json の ledger と比べる）
+        python3 scripts/draft.py notice <本文.txt> notify/pending/<名前>.enc   （Discord へのお知らせを暗号化する）
+
+フォルダに draft.json と、そこに書いたファイルを置いておく。draft.json の項目:
+  id, format(feed/story/reel), type(種別), title(見出し), publish_at(+09:00 付き), caption
+  images   投稿する JPEG の名前（カルーセルは順番どおり）
+  video / cover / share_to_feed   リール・動画ストーリーのとき
+  preview  動画のとき必須。Discord で見せる 9MB 以下の mp4
+  sources  あとで直すときに要る元ファイル（post.html など、写真以外）。返信が来たときに Claude に渡る
+  ledger   もとになった台帳の行（{"投稿日": "…", "投稿時刻": "…", "投稿形式": "…", "種別": "…", "見出し": "…",
+           "写真・動画": "…", "本文素材": "…", "追加タグ": "…", "価格": "…"}。セルの表示どおり）
+  test     true なら ✅ のあと Instagram には投稿せず、流れだけ確かめる
+返信への対応のときだけ使う項目（REPLY_TASK.md）: answer, handled_upto, base
+answer.json の項目: id, answer, handled_upto、投稿を取りやめるなら cancel: true
+"""
+import json
+import pathlib
+import sys
+
+import draftbox
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def public_key():
+    key = ROOT / "drafts" / "public_key.txt"
+    if not key.exists():
+        sys.exit("drafts/public_key.txt がありません。DISCORD_BOT_TOKEN を登録して「承認と自動投稿」を一度動かしてください")
+    return key.read_text()
+
+
+def notice(src, dst):
+    pathlib.Path(dst).write_bytes(draftbox.seal_text(pathlib.Path(src).read_text(encoding="utf-8"), public_key()))
+    print(f"wrote {dst}")
+
+
+def answer(src):
+    data = json.loads(pathlib.Path(src).read_text(encoding="utf-8"))
+    if not draftbox.ID_RE.fullmatch(data["id"]) or not data.get("answer") or not str(data["handled_upto"]).isdigit():
+        sys.exit("id, answer, handled_upto を入れてください")
+    out = ROOT / "drafts" / "answers" / f"{data['id']}.enc"
+    out.write_bytes(draftbox.seal_text(json.dumps(data, ensure_ascii=False), public_key()))
+    print(f"wrote {out.relative_to(ROOT)}")
+
+
+def main(folder):
+    folder = pathlib.Path(folder)
+    key = public_key()
+    meta = json.loads((folder / "draft.json").read_text(encoding="utf-8"))
+    names = draftbox.media_names(meta) + list(meta.get("sources") or [])
+    if meta.get("preview"):
+        names.append(meta["preview"])
+    try:
+        files = {n: (folder / n).read_bytes() for n in names}
+        blob = draftbox.seal(meta, files, key)
+    except (ValueError, OSError) as e:
+        sys.exit(f"下書きを作れません: {e}")
+    if len(blob) > 95_000_000:
+        sys.exit("下書きが 95MB を超えています。動画を短くしてください")
+    out = ROOT / "drafts" / f"{meta['id']}.enc"
+    out.write_bytes(blob)
+    print(f"wrote {out.relative_to(ROOT)} ({len(blob) / 1e6:.1f}MB)")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 4 and sys.argv[1] == "notice":
+        notice(*sys.argv[2:])
+    elif len(sys.argv) == 3 and sys.argv[1] == "answer":
+        answer(sys.argv[2])
+    elif len(sys.argv) == 3 and sys.argv[1] == "ledger":
+        print(draftbox.ledger_hash(json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))))
+    elif len(sys.argv) == 2:
+        main(sys.argv[1])
+    else:
+        sys.exit(__doc__)
