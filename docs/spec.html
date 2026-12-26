@@ -25,7 +25,9 @@
   <tr><td>投稿管理表（台帳）</td><td>すべての投稿の予定・素材・ステータスを持つ唯一の正。</td></tr>
   <tr><td>Claude 定期タスク</td><td>毎日 7:47 / 16:47 に <a href="https://github.com/yoshinaga-nonoka/hidamari-insta-autopost/blob/main/TASK.md">TASK.md</a> の手順を実行。台帳の整理、Discord 通知文の作成、画像デザイン、予約ファイルの作成、main への push。</td></tr>
   <tr><td>GitHub リポジトリ</td><td>画像（<code>images/</code>）と予約（<code>queue/</code>）、結果（<code>posted/</code> <code>failed/</code>）、通知（<code>notify/</code>）を置く。公開リポジトリなので、画像は raw.githubusercontent.com の公開URLとして Instagram に渡せる。</td></tr>
-  <tr><td>GitHub Actions</td><td><code>.github/workflows/publish.yml</code>。15分ごと（毎時 7・22・37・52 分）と、queue/・notify/pending/ への push 時に動き、時刻の来た投稿を Instagram Graph API で公開し、通知を Discord Webhook に送る。</td></tr>
+  <tr><td>GitHub Actions</td><td><code>publish.yml</code>: 時刻の来た投稿を Instagram Graph API で公開し、通知を Discord Webhook に送る。15分ごと（毎時 7・22・37・52 分）と queue/・notify/pending/ への push 時に動く。<br>
+<code>scheduler.yml</code>: GitHub の定期実行は混雑すると数時間遅れるため、予約が入ると予約時刻まで待ち、時刻ちょうどに publish.yml を起動する（1回の待機は最大5時間半。3時間ごとにも起動して待機を引き継ぐ）。<br>
+<code>check-connection.yml</code>: 投稿せずに Instagram への接続だけを確かめる（手動で実行）。</td></tr>
 </table>
 <div class="note">Claude のクラウド環境からは Instagram（graph.facebook.com）や Discord に直接つなげないため、外部への送信はすべて GitHub Actions が行います。費用は0円（GitHub・Google・Discord の無料枠）。</div>
 
@@ -135,8 +137,9 @@
 
 <h2>手動で動かす・止める<small>OPERATION</small></h2>
 <ul>
+  <li><strong>トークンが使えるか確かめたい:</strong> Actions タブ › 「Instagram接続チェック（投稿しない）」› Run workflow。</li>
   <li><strong>すぐ投稿・通知を処理したい:</strong> GitHub の Actions タブ › 「Instagram投稿とDiscord通知」› Run workflow。</li>
-  <li><strong>自動投稿を一時停止したい:</strong> Actions タブで同じワークフローを Disable workflow にする（再開は Enable）。</li>
+  <li><strong>自動投稿を一時停止したい:</strong> Actions タブで「Instagram投稿とDiscord通知」と「予約時刻まで待って投稿を起動」の両方を Disable workflow にする（再開は Enable）。</li>
   <li><strong>1件だけ止めたい:</strong> 台帳を「取消」にする。急ぐときは <code>queue/&lt;ID&gt;.json</code> を GitHub 上で削除する。</li>
 </ul>
 

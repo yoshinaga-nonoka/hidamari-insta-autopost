@@ -1,0 +1,31 @@
+name: 予約時刻まで待って投稿を起動
+
+# GitHub の定期実行は数時間遅れることがあるため、予約が入ったらこのワークフローが
+# 予約時刻まで待ち、時刻ちょうどに「Instagram投稿とDiscord通知」を起動する。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "queue/**"
+  schedule:
+    - cron: "13 */3 * * *"   # 念のため3時間ごとにも起動（待機が途切れたときの保険）
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: scheduler
+  cancel-in-progress: true   # 新しい予約が入ったら、最新の queue で待ち直す
+
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: 予約時刻まで待って起動
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/scheduler.py
