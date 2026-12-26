@@ -1,0 +1,25 @@
+name: Discord接続チェック（何も送らない）
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/check_discord.py
+      - .github/workflows/check-discord.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: 設定を確かめる（読むだけ）
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_CHANNEL_ID: ${{ vars.DISCORD_CHANNEL_ID }}
+          CLAUDE_FIRE_TOKEN: ${{ secrets.CLAUDE_FIRE_TOKEN }}
+        run: python3 scripts/check_discord.py
