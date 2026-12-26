@@ -1,69 +1,104 @@
 /**
- * 陽だまりcafe インスタ投稿管理表 に、2つの Google フォームを作ってつなぐスクリプト。
+ * 「陽だまりcafe 投稿依頼フォーム」を作り、投稿管理表（台帳）につなぐスクリプト。
  *
- * 使い方（1回だけ）:
- *   1. 投稿管理表を開き、メニューの「拡張機能 › Apps Script」を開く
- *   2. 最初からあるコードを全部消して、このファイルの中身を貼り付けて保存する
- *   3. 上の関数の選択欄で createForms を選び「実行」。権限の確認が出たら許可する
- *   4. 終わると「設定」タブに2つのフォームのURLが入る
- *   5. 写真のアップロード欄だけは Apps Script で作れないので、各フォームの編集画面で
- *      「ファイルのアップロード」質問を手で1つ追加する（手順書を参照）。
- *      リール用に動画も受け取れるよう、ファイルの種類は「画像」と「動画」を許可し、
- *      最大ファイル数は10、最大サイズは1GBにする
+ * 1つのフォームで次の2つを受け取る。
+ *   - 新しく投稿を依頼する（種類・形式・希望日 → 素材）
+ *   - Discord で届いた投稿IDに、足りない素材を追加する（投稿IDは事前入力される）
+ *
+ * 使い方（1回だけ）: 関数 createForm を選んで「実行」し、権限を許可する。
+ * 終わると台帳の「設定」タブにフォームのURLが入る。
+ * 写真のアップロード欄だけは Apps Script で作れないので、最後に手で1つ追加する:
+ *   フォームの編集画面のいちばん下に「ファイルのアップロード」の質問を足す。
+ *   タイトル「写真・動画」、種類は「画像」と「動画」、最大10ファイル、最大1GB。
  */
-function createForms() {
-  const ss = SpreadsheetApp.getActive();
-  const types = ss.getSheetByName('リスト').getRange('A2:A10').getValues().flat().filter(String);
+const LEDGER_ID = '1V8l-zHzc_3wMtOsx5_bTrIzqT_dyfzg4vXbH0gntayM';
+const RESPONSE_SHEET = '投稿依頼の回答';
+const NEW_REQUEST = '新しく投稿を依頼する';
+const ADD_MATERIAL = 'Discordで届いた投稿に素材を追加する';
+
+function createForm() {
+  const ss = SpreadsheetApp.openById(LEDGER_ID);
   const setting = ss.getSheetByName('設定');
+  if (setting.getRange('B3').getValue()) {
+    throw new Error('フォームはもう作られています（設定タブのB3）。作り直すときは、設定タブのB2とB3を空にしてから実行してください。');
+  }
+  const types = columnValues_(ss.getSheetByName('リスト'), 'テンプレート種別');
+  const formats = columnValues_(ss.getSheetByName('リスト'), '投稿形式');
 
-  // ① 素材入力フォーム（Discord の通知から開く。投稿IDは事前入力される）
-  const f1 = FormApp.create('陽だまりcafe 投稿の素材入力');
-  f1.setDescription('Discordで届いたリンクから開くと、投稿IDが入った状態になります。分かる項目だけ入れて送信してください。後から同じリンクで送り直すと、新しい内容で上書きされます。');
-  const idItem = f1.addTextItem().setTitle('投稿ID').setHelpText('自動で入っています。変更しないでください').setRequired(true);
-  f1.addTextItem().setTitle('入力した人').setRequired(true);
-  f1.addTextItem().setTitle('画像に入れる見出し（メニュー名など）').setHelpText('20文字以内が目安');
-  f1.addTextItem().setTitle('価格（税込・数字だけ）')
-    .setValidation(FormApp.createTextValidation().requireNumber().build());
-  f1.addParagraphTextItem().setTitle('本文素材（伝えたいこと・メモ書きでOK）')
-    .setHelpText('味・おすすめポイント・期間など。文章はAIが整えます');
-  f1.addTextItem().setTitle('追加ハッシュタグ（任意）').setHelpText('ハッシュタグは定番タグと合わせて1投稿3個までです');
-  f1.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
+  const form = FormApp.create('陽だまりcafe 投稿依頼フォーム');
+  form.setDescription('インスタに載せたいことを送るフォームです。分かる項目だけでOK。文章とデザインはAIが整えます。\n足りない素材は、あとからDiscordでお知らせします。');
+  form.setConfirmationMessage('ありがとうございます。次の自動チェック（毎日7:47と16:47ごろ）で投稿予定に入ります。');
 
-  // 事前入力URL（{ID} の部分に投稿IDが入る）
-  const pre = f1.createResponse().withItemResponse(idItem.asTextItem().createResponse('{ID}')).toPrefilledUrl();
-  setting.getRange('B2').setValue(pre.replace('%7BID%7D', '{ID}'));
+  // 1ページ目
+  form.addTextItem().setTitle('依頼した人').setRequired(true);
+  const purpose = form.addMultipleChoiceItem().setTitle('ご用件').setRequired(true);
 
-  // ② ラインナップ提案フォーム（スタッフが投稿ネタを出す）
-  const f2 = FormApp.create('陽だまりcafe 投稿ネタの提案');
-  f2.setDescription('「こんな投稿をしたい」を気軽に送ってください。採用されたら投稿予定に入り、必要な素材はDiscordでお知らせします。');
-  f2.addTextItem().setTitle('提案した人').setRequired(true);
-  f2.addListItem().setTitle('投稿の種類').setChoiceValues(types).setRequired(true);
-  f2.addMultipleChoiceItem().setTitle('投稿形式')
-    .setChoiceValues(['フィード', 'ストーリー', 'リール'])
-    .setHelpText('リールは縦向きの動画が必要です。迷ったらフィード');
-  f2.addDateItem().setTitle('投稿したい日（任意）');
-  f2.addTextItem().setTitle('テーマ・見出し').setRequired(true);
-  f2.addParagraphTextItem().setTitle('内容・伝えたいこと');
-  f2.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
-  setting.getRange('B3').setValue(f2.getPublishedUrl());
+  // 新しい依頼
+  const newPage = form.addPageBreakItem().setTitle('投稿の種類と希望日');
+  form.addListItem().setTitle('投稿の種類').setChoiceValues(types).setRequired(true);
+  form.addMultipleChoiceItem().setTitle('投稿形式').setChoiceValues(formats).setRequired(true)
+    .setHelpText('迷ったらフィード。ストーリーは24時間で消えます。リールは縦向きの動画が必要です');
+  form.addDateItem().setTitle('投稿したい日').setHelpText('空欄なら、空いている日に入れます');
+  form.addTimeItem().setTitle('投稿したい時刻').setHelpText('空欄なら、いつもの時刻にします');
+
+  // 素材の追加
+  const idPage = form.addPageBreakItem().setTitle('素材を追加する投稿');
+  const idItem = form.addTextItem().setTitle('投稿ID').setRequired(true)
+    .setHelpText('Discordのリンクから開くと自動で入っています。変更しないでください');
+
+  // 共通の素材ページ
+  const materialPage = form.addPageBreakItem().setTitle('投稿の素材')
+    .setHelpText('分かる項目だけ入れてください。素材の追加では、空欄の項目は前の内容のまま残ります。');
+  form.addTextItem().setTitle('画像に入れる見出し').setHelpText('メニュー名やイベント名など。20文字以内が目安');
+  form.addTextItem().setTitle('価格（税込・数字だけ）')
+    .setValidation(FormApp.createTextValidation().setHelpText('数字だけで入れてください（例: 850）').requireNumber().build());
+  form.addParagraphTextItem().setTitle('伝えたいこと')
+    .setHelpText('日時・味・おすすめポイントなど。メモ書きでOK。ここに書いていない事実はAIが足しません');
+  form.addTextItem().setTitle('追加ハッシュタグ').setHelpText('任意。ハッシュタグは定番と合わせて1投稿3個までです');
+
+  // 行き先。setGoToPage は「この改ページの直前のページ」を終えたあとの行き先を決める
+  purpose.setChoices([
+    purpose.createChoice(NEW_REQUEST, newPage),
+    purpose.createChoice(ADD_MATERIAL, idPage),
+  ]);
+  idPage.setGoToPage(materialPage);
+
+  form.setDestination(FormApp.DestinationType.SPREADSHEET, LEDGER_ID);
+  form.setPublished(true);
+
+  // 台帳の「設定」にURLを書く（{ID} は毎日のタスクが投稿IDに置き換える）
+  const prefilled = form.createResponse()
+    .withItemResponse(purpose.createResponse(ADD_MATERIAL))
+    .withItemResponse(idItem.createResponse('{ID}'))
+    .toPrefilledUrl()
+    .replace('%7BID%7D', '{ID}');
+  setting.getRange('A2:C3').setValues([
+    ['素材追加用のURL（投稿ID入り）', prefilled, '投稿依頼フォームを、投稿IDが入った状態で開くURL。{ID} の部分に投稿IDが入ります'],
+    ['投稿依頼フォームURL', form.getPublishedUrl(), 'スタッフに配るURL'],
+  ]);
 
   SpreadsheetApp.flush();
   Utilities.sleep(3000);
-  renameResponseSheet_(ss, f1, '素材入力の回答');
-  renameResponseSheet_(ss, f2, 'ネタ提案の回答');
+  renameResponseSheet_(form.getId());
 
-  Logger.log('素材入力フォーム（編集）: ' + f1.getEditUrl());
-  Logger.log('ネタ提案フォーム（編集）: ' + f2.getEditUrl());
+  Logger.log('できました。次に、この編集画面のいちばん下に「ファイルのアップロード」の質問を足してください:');
+  Logger.log(form.getEditUrl());
 }
 
-function renameResponseSheet_(ss, form, name) {
-  // 「反映済み」「採用」のチェック列は、写真の質問を足した後に Claude の毎日のタスクが右端に追加する
-  const id = form.getId();
-  const sheet = ss.getSheets().find(s => {
-    const url = s.getFormUrl();
-    return url && url.indexOf(id) !== -1;
-  });
-  if (!sheet) { Logger.log('回答シートが見つかりません: ' + name); return; }
-  sheet.setName(name);
-  sheet.setFrozenRows(1);
+function columnValues_(sheet, header) {
+  const [headers, ...rows] = sheet.getDataRange().getValues();
+  const col = headers.indexOf(header);
+  if (col < 0) throw new Error('「リスト」タブに見出しが見つかりません: ' + header);
+  return rows.map(r => r[col]).filter(String);
+}
+
+function renameResponseSheet_(formId) {
+  // 「反映済み」のチェック列は、写真の質問を足した後に毎日のタスクが右端に追加する
+  const sheet = SpreadsheetApp.openById(LEDGER_ID).getSheets()
+    .find(s => (s.getFormUrl() || '').includes(formId));
+  if (!sheet) {
+    Logger.log('回答タブが見つかりません。台帳に増えた「フォームの回答」タブの名前を「' + RESPONSE_SHEET + '」に変えてください');
+    return;
+  }
+  sheet.setName(RESPONSE_SHEET);
 }

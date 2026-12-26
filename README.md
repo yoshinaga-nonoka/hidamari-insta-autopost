@@ -16,7 +16,7 @@
 リンクやアンケートのスタンプが必要なストーリーは API で付けられないため、アプリから手動で投稿してください。
 
 ## 流れ
-1. スタッフ: Discord に届いたリンクから素材入力フォームに入力／ネタ提案フォームで投稿ネタを出す
+1. スタッフ: 投稿依頼フォームで投稿を依頼する／Discord に届いたリンクから同じフォームで素材を追加する
 2. 確認担当: 台帳で内容を見て「投稿OK」にする
 3. Claude（毎日 7:47 と 16:47）: 台帳を整え、足りない素材を Discord に通知し、「投稿OK」を形式ごとにデザイン・変換して `images/` `videos/` と `queue/` に置く（手順は `TASK.md`）
 4. GitHub Actions（15分ごと＋push 時）: 時刻が来た `queue/` を Instagram に投稿し、`notify/pending/` を Discord に送る
@@ -31,7 +31,7 @@
 | `videos/` | リール・ストーリーの動画（Actions が Instagram に直接アップロードし、投稿できたら消す） |
 | `notify/pending/` | Discord に送るメッセージ |
 | `design/` | デザインのルール・レイアウト・書き出しスクリプト |
-| `gas/create_forms.gs` | 2つの Google フォームを作るスクリプト（1回だけ実行） |
+| `gas/create_forms.gs` | 投稿依頼フォーム（Google フォーム）を作るスクリプト（1回だけ実行） |
 
 ## GitHub Secrets
 | 名前 | 中身 |
