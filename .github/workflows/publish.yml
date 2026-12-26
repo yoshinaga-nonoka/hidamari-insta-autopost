@@ -23,6 +23,13 @@ jobs:
     timeout-minutes: 40   # リールの動画は処理に時間がかかる
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # 起動のきっかけになったコミットではなく、最新の main を使う
+
+      # 同時に起動した別の実行が先に投稿して queue から動かした場合に、二重に投稿しないよう
+      # 実行の直前にもう一度 main の最新に合わせる
+      - name: 最新の予約に合わせる
+        run: git pull --ff-only origin main
 
       - name: 時刻が来た投稿を公開
         env:
