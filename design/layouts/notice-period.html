@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!-- 期間のお知らせ（休業・臨時休業・期間限定など）: Canva「陽だまりcafe 年末年始休業のお知らせ（フィード4:5）」DAHenqzhZhg を踏襲。写真なし・中央ぞろえ。
+     差し替え: {{TAG}}=NEWS / {{KICKER}}=INFORMATION / {{TITLE}}=年末年始休業の<br>お知らせ / {{LABEL}}=休業期間
+              {{FROM}}=12/26 / {{FROM_DOW}}=(土) / {{TO}}=1/8 / {{TO_DOW}}=(金)  （1日だけのときは .dash と TO を消す）
+              {{ROW_L}}=年始の営業 / {{ROW_R}}=1/9(土) 8:00 – 12:00 （不要なら .row ごと消す）
+              {{NOTE}}=来年も陽だまりcafeをよろしくお願いいたします -->
+<html lang="ja"><head><meta charset="utf-8"><link rel="stylesheet" href="../base.css">
+<style>
+  :root { --ink: #221004; --gold: #CD9C27; --line: #DDC083; }
+  body { background: #F5F1E7; }
+  .brand { left: 69px; top: 70px; font-size: 20px; letter-spacing: .3em; line-height: 1; }
+  .tag { right: auto; left: 838px; top: 51px; width: 180px; min-width: 0; height: 70px; font-size: 20px; letter-spacing: .3em; padding: 0 0 0 .3em; }
+  .kicker { position: absolute; left: 0; right: 0; top: 186px; text-align: center; color: var(--gold); font-family: var(--latin);
+            font-weight: 600; text-transform: uppercase; font-size: 25px; letter-spacing: .45em; padding-left: .45em; line-height: 1; }
+  .title { position: absolute; left: 80px; width: 920px; top: 246px; text-align: center; font-size: 100px; line-height: 1.35; letter-spacing: .05em; }
+  .gold { position: absolute; left: 420px; width: 240px; height: 2px; background: var(--line); }
+  .label { position: absolute; left: 0; right: 0; top: 626px; text-align: center; color: var(--gold); font-size: 34px; font-weight: 700;
+           letter-spacing: .2em; padding-left: .2em; line-height: 1.4; }
+  .dates { position: absolute; left: 0; right: 0; top: 680px; display: flex; justify-content: center; align-items: baseline; gap: 6px; line-height: 1.2; }
+  .dates .big { font-family: var(--latin); font-weight: 600; font-size: 104px; letter-spacing: .05em; }
+  .dates .dow { font-size: 52px; font-weight: 700; margin-right: 10px; }
+  .dates .dash { font-size: 60px; font-weight: 700; margin: 0 18px 0 6px; }
+  .row { position: absolute; left: 170px; width: 740px; top: 946px; display: flex; justify-content: space-between;
+         font-size: 34px; font-weight: 700; letter-spacing: .05em; line-height: 1.4; }
+  .note { position: absolute; left: 80px; width: 920px; top: 1080px; text-align: center; font-size: 30px; font-weight: 700; letter-spacing: .05em; }
+  .footer-rule { left: 62px; right: 62px; bottom: auto; top: 1231px; height: 1.5px; background: var(--ink); opacity: 1; }
+  .footer { bottom: auto; top: 1274px; display: flex; justify-content: center; gap: 12px; font-size: 21px; font-weight: 700; letter-spacing: .05em; line-height: 1.6; }
+  .footer .en { font-family: var(--latin); font-weight: 600; }
+</style></head>
+<body>
+  <div class="brand">Hidamari Cafe</div>
+  <div class="tag">{{TAG}}</div>
+  <p class="kicker">{{KICKER}}</p>
+  <h1 class="title display">{{TITLE}}</h1>
+  <div class="gold" style="top:564px"></div>
+  <p class="label">{{LABEL}}</p>
+  <div class="dates"><span class="big">{{FROM}}</span><span class="dow">{{FROM_DOW}}</span><span class="dash">–</span><span class="big">{{TO}}</span><span class="dow">{{TO_DOW}}</span></div>
+  <div class="gold" style="top:844px"></div>
+  <div class="row"><span>{{ROW_L}}</span><span>{{ROW_R}}</span></div>
+  <p class="note jp">{{NOTE}}</p>
+  <div class="footer-rule"></div>
+  <div class="footer"><span>陽だまりcafe ｜</span><span class="en">@hidamaricafe_morning</span></div>
+</body></html>

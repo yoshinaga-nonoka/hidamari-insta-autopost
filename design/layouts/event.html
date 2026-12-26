@@ -6,7 +6,7 @@
   .photo { position: absolute; left: 40px; right: 40px; top: 122px; height: 600px;
            background-color: #E4D9C9; }  /* 写真がないときは {{PHOTO}} に ../assets/shadow.jpg（Canvaと同じ光と影の写真）を入れる */
   .when { position: absolute; left: 60px; top: 722px; display: flex; align-items: baseline; gap: 10px; }
-  .date { font-size: 150px; font-weight: 400; letter-spacing: .05em; line-height: 1.25; }
+  .date { font-family: var(--latin); font-size: 150px; font-weight: 600; letter-spacing: .05em; line-height: 1.25; }
   .dow { font-family: var(--latin); font-size: 52px; letter-spacing: .2em; color: var(--gold); }
   .time { position: absolute; left: 68px; top: 905px; font-family: var(--latin); font-size: 42px; letter-spacing: .2em; }
   .title { position: absolute; left: 58px; right: 58px; top: 975px; font-size: 86px; font-weight: 400;
@@ -20,7 +20,7 @@
   <div class="photo" style="background-image:url('{{PHOTO}}')"></div>
   <div class="when"><span class="date">{{DATE}}</span><span class="dow">{{DOW}}</span></div>
   <div class="time">{{TIME}}</div>
-  <h1 class="title jp">{{TITLE}}</h1>
+  <h1 class="title display jp">{{TITLE}}</h1>
   <p class="sub jp">{{SUB}}</p>
   <div class="footer-rule"></div>
   <div class="footer">陽だまりcafe ｜ @hidamaricafe_morning</div>

@@ -39,6 +39,7 @@ Canva で作っても、この HTML で自動生成しても同じ見た目に�
 | 種別 | レイアウト | TAG | 大きな英字（EN1 / EN2） | META 行 |
 | --- | --- | --- | --- | --- |
 | お知らせ | `notice` | NEWS | なし（KICKER は INFORMATION、BIG は「お知らせ」） | なし（NOTE に一言） |
+| お知らせ（休業・臨時休業など期間があるもの） | `notice-period` | NEWS | なし（TITLE に「年末年始休業の<br>お知らせ」など、LABEL に「休業期間」、FROM/TO に日付と曜日） | なし（ROW に再開日と営業時間、NOTE に一言） |
 | イベント | `event` | EVENT | なし（DATE `12.20`、DOW `SAT`、TIME `8:00–12:00`） | なし（SUB にコラボ先や場所） |
 | 営業報告 | `magazine` | REPORT | GOOD / MORNING | `vol.N ｜ 2026.12.06 SAT` |
 | 新メニュー | `magazine` | NEW MENU | NEW / MENU | `680円（税込）` |
@@ -64,7 +65,7 @@ Canva で作っても、この HTML で自動生成しても同じ見た目に�
 - 写真の切り抜き位置、見出しの文字サイズ（±15% まで）、magazine の英字 2 語（上の表の範囲で）。
 
 ## 変えないところ
-- 色（生成り #F5F0E8、焦げ茶 #473825、金 #C89C3A、金の細線 #CDB98F）、フォント（日本語は Shippori Mincho、英字は Jost）、左上の HIDAMARI CAFE、右上の枠つき TAG、フッターの「陽だまりcafe ｜ @hidamaricafe_morning」。
+- 色（生成り #F5F0E8、焦げ茶 #473825、金 #C89C3A、金の細線 #CDB98F）、フォント（英字は Playfair Display を大文字で、和文の大きい見出しは Zen Antique、和文の本文は Noto Serif JP。どれも Canva に同じ名前であり、Canva では Noto Serif JP を「Noto Serif Japanese」で選ぶ。12/26 決定）、左上の HIDAMARI CAFE、右上の枠つき TAG、フッターの「陽だまりcafe ｜ @hidamaricafe_morning」。
 
 ## キャプション
 - 本文素材の事実（メニュー名・価格・期間・日時）は変えない。足さない。
