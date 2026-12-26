@@ -10,6 +10,8 @@
       横や正方形の動画は中央を切り抜く。--story を付けると 60 秒で切る（ストーリーの上限）。
       変換後のファイルが 95MB を超えたら終了コード 2（GitHub に置ける1ファイルの上限が 100MB のため。
       目安としてリールはおよそ2分半まで）。
+  python3 design/media.py preview <変換した.mp4> <出力.mp4>
+      Discord で確認するための小さい動画（540×960、9MB 以下）を作る。Instagram には使わない。
 写真には Pillow、動画には ffmpeg が必要。
 """
 import pathlib
@@ -51,12 +53,22 @@ def video(src, dst, story):
         sys.exit(2)
 
 
+def preview(src, dst, _story):
+    sec = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(src)],
+                               check=True, capture_output=True, text=True).stdout)
+    rate = min(1500, int(8_000 * 8 / sec) - 64)  # 全体でおよそ 8MB に収まる映像のビットレート(kbps)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-vf", "scale=540:960", "-c:v", "libx264",
+                    "-preset", "medium", "-b:v", f"{rate}k", "-maxrate", f"{rate}k", "-bufsize", f"{rate}k",
+                    "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(dst)], check=True)
+    print(f"wrote {dst} ({pathlib.Path(dst).stat().st_size / 1e6:.1f}MB)")
+
+
 def main(argv):
     args = [a for a in argv if a != "--story"]
     story = "--story" in argv
-    if len(args) != 3 or args[0] not in ("photo", "video"):
+    if len(args) != 3 or args[0] not in ("photo", "video", "preview"):
         sys.exit(__doc__)
-    (photo if args[0] == "photo" else video)(args[1], args[2], story)
+    {"photo": photo, "video": video, "preview": preview}[args[0]](args[1], args[2], story)
 
 
 if __name__ == "__main__":

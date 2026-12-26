@@ -1,6 +1,6 @@
 # 陽だまりcafe Instagram 自動投稿
 
-台帳（Google スプレッドシート）に入った投稿を、Claude が毎日デザインして予約し、GitHub Actions が時刻どおりに Instagram へ投稿する仕組みです。素材が足りない投稿は Discord に入力フォームのリンクが届きます。
+台帳（Google スプレッドシート）に入った投稿を、Claude が毎日デザインして Discord に送り、✅ が押されたものだけを GitHub Actions が時刻どおりに Instagram へ投稿する仕組みです。素材が足りない投稿は Discord に入力フォームのリンクが届きます。
 
 メンバー向けの使い方と仕様: https://yoshinaga-nonoka.github.io/hidamari-insta-autopost/ （`docs/` から GitHub Pages で公開）
 
@@ -17,18 +17,20 @@
 
 ## 流れ
 1. スタッフ: Discord に届いたリンクから素材入力フォームに入力／ネタ提案フォームで投稿ネタを出す
-2. 確認担当: 台帳で内容を見て「投稿OK」にする
-3. Claude（毎日 7:47 と 16:47）: 台帳を整え、足りない素材を Discord に通知し、「投稿OK」を形式ごとにデザイン・変換して `images/` `videos/` と `queue/` に置く（手順は `TASK.md`）
-4. GitHub Actions（15分ごと＋push 時）: 時刻が来た `queue/` を Instagram に投稿し、`notify/pending/` を Discord に送る
-5. 予約の時刻合わせ（`scheduler.yml`）: GitHub の定期実行は混雑すると数時間遅れるため、予約が入ると予約時刻まで待ち、時刻ちょうどに 4 を起動する。1回の待機は最大5時間半で、次の予約が4日以内なら待機を引き継ぐ
+2. Claude（毎日 7:47 と 16:47、手順は `TASK.md`）: 台帳を整え、足りない素材を Discord に通知し、そろった投稿をデザインして、暗号化した下書きを `drafts/` に置く
+3. GitHub Actions（`autopost.yml`）: 下書きを Discord に送り、1分ごとに ✅ と返信を確かめる
+4. 確認担当: Discord で ✅ を押す。直したいときはスレッドに返信すると、Claude（`REPLY_TASK.md`）が直して修正版が届く。修正版にはもう一度 ✅ が必要
+5. GitHub Actions: ✅ のある投稿を予定時刻に Instagram へ投稿する
+
+テスト: `pip install pynacl && python3 -m unittest discover tests`（外部にはつながない）
 
 ## フォルダ
 | 場所 | 中身 |
 | --- | --- |
-| `queue/` | 予約中の投稿（日時・キャプション・画像のパス） |
+| `drafts/` | 承認前の下書き（暗号化）と、暗号化用の公開鍵 |
+| `review/` | 確認と投稿の状態。二重投稿を防ぐ記録なので消さない |
 | `posted/` `failed/` | 投稿の結果 |
 | `images/` | 投稿画像（公開URLとして Instagram が読み込む） |
-| `videos/` | リール・ストーリーの動画（Actions が Instagram に直接アップロードし、投稿できたら消す） |
 | `notify/pending/` | Discord に送るメッセージ |
 | `design/` | デザインのルール・レイアウト・書き出しスクリプト |
 | `gas/create_forms.gs` | 2つの Google フォームを作るスクリプト（1回だけ実行） |
@@ -38,7 +40,9 @@
 | --- | --- |
 | `IG_USER_ID` | Instagram ビジネスアカウントのユーザーID |
 | `IG_ACCESS_TOKEN` | Facebook ログインで取得した、期限のないページアクセストークン |
+| `DISCORD_BOT_TOKEN` | 確認を送り、✅ と返信を読む Bot のトークン（変えたら下書きは作り直し） |
+| `CLAUDE_FIRE_TOKEN` | 返信が付いたときに Claude のタスクを呼び出すトークン |
 | `DISCORD_WEBHOOK_URL` | 通知先チャンネルの Webhook URL |
 
 ## 手動で動かす
-GitHub の Actions タブ › 「Instagram投稿とDiscord通知」› Run workflow。
+GitHub の Actions タブ › 「承認と自動投稿」› Run workflow。

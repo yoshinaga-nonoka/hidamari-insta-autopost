@@ -1,42 +1,36 @@
-#!/usr/bin/env python3
-"""queue/ にある投稿予定のうち、時刻が来たものを Instagram Graph API で公開する。
+"""Instagram Graph API で投稿を公開する部品。scripts/bot.py が、✅ を確かめたあとに呼ぶ。
 
-GitHub Actions から15分ごとに実行される。投稿形式（queue の "format"）ごとに次のように公開する。
+単独では実行しない（承認を通らずに投稿する道を作らないため）。投稿形式ごとの公開のしかた:
   feed   フィード投稿。"images" が1枚なら画像1枚、2〜10枚ならカルーセル（1枚目の比率 4:5 にそろう）
   story  ストーリー。"images" の1枚（1080×1920）か "video"（60秒まで）。キャプションは付かない
   reel   リール。"video"（必須）、"cover"（任意のカバー画像）、"share_to_feed"（既定 true）
-画像は公開URL（raw.githubusercontent.com）で渡し、動画はリポジトリのファイルを
-rupload.facebook.com に直接アップロードする（resumable upload）。公開できた動画はリポジトリから消す。
+画像は公開URL（raw.githubusercontent.com）で渡し、動画は rupload.facebook.com に直接アップロードする。
 
 必要な環境変数（GitHub Secrets）:
   IG_USER_ID       Instagram ビジネスアカウントのユーザーID
   IG_ACCESS_TOKEN  Facebook ログインで取得した長期ページアクセストークン
   GITHUB_REPOSITORY  Actions が自動で設定（owner/repo）
-任意:
-  GRAPH_VERSION    既定 v23.0
-  STALE_HOURS      予定時刻をこの時間以上過ぎた投稿は公開せず failed/ に回す（既定 6）
+任意: GRAPH_VERSION（既定 v23.0）
 """
-import datetime as dt
 import json
 import os
 import pathlib
-import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-QUEUE = ROOT / "queue"
-POSTED = ROOT / "posted"
-FAILED = ROOT / "failed"
-NOTIFY = ROOT / "notify" / "pending"
 
 GRAPH_VERSION = os.environ.get("GRAPH_VERSION", "v23.0")
 GRAPH = f"https://graph.facebook.com/{GRAPH_VERSION}"
 RUPLOAD = f"https://rupload.facebook.com/ig-api-upload/{GRAPH_VERSION}"
-JST = dt.timezone(dt.timedelta(hours=9))
+PUBLIC_REF = "main"
 FORMAT_NAMES = {"feed": "フィード", "story": "ストーリー", "reel": "リール"}
+
+
+class Rejected(RuntimeError):
+    """Graph API がはっきり断った（4xx）。投稿されていないと分かる失敗。"""
 
 
 def _send(req):
@@ -45,7 +39,8 @@ def _send(req):
             return json.load(r)
     except urllib.error.HTTPError as e:
         body = e.read().decode(errors="replace")
-        raise RuntimeError(f"Graph API {e.code}: {body}") from None
+        kind = Rejected if 400 <= e.code < 500 else RuntimeError
+        raise kind(f"Graph API {e.code}: {body}") from None
 
 
 def api(method, path, **params):
@@ -72,9 +67,9 @@ def upload_video(container, rel_path, upload_uri=None):
 
 
 def public_url(rel_path):
+    # PUBLIC_REF は画像を置いたコミット。main だと反映が遅れて古い画像になることがある
     repo = os.environ["GITHUB_REPOSITORY"]
-    return f"https://raw.githubusercontent.com/{repo}/main/{rel_path}"
-
+    return f"https://raw.githubusercontent.com/{repo}/{PUBLIC_REF}/{rel_path}"
 
 
 def wait_ready(container, video=False):
@@ -98,16 +93,11 @@ def video_container(ig, rel_path, **params):
     return created["id"]
 
 
-def images_of(item):
-    # 以前の queue（"image" が1枚だけ）もそのまま読めるようにする
-    return item.get("images") or ([item["image"]] if item.get("image") else [])
-
-
 def build_container(item):
     """投稿形式に合わせてコンテナを作り、公開できる状態になったコンテナIDを返す。"""
     ig = os.environ["IG_USER_ID"]
     fmt = item.get("format", "feed")
-    images = images_of(item)
+    images = item.get("images") or []
     caption = item.get("caption")
 
     if fmt == "feed":
@@ -149,59 +139,13 @@ def build_container(item):
     raise RuntimeError(f"投稿形式 {fmt!r} は使えません（feed / story / reel）")
 
 
-def publish(item):
-    ig = os.environ["IG_USER_ID"]
-    container = build_container(item)
-    media = api("POST", f"{ig}/media_publish", creation_id=container)
-    info = api("GET", media["id"], fields="permalink")
-    return media["id"], info.get("permalink", "")
+def publish_container(container):
+    """公開する。ここから先は、失敗しても投稿済みかもしれないので、同じ投稿を自動でやり直さない。"""
+    return api("POST", f"{os.environ['IG_USER_ID']}/media_publish", creation_id=container)["id"]
 
 
-def alert(text):
-    NOTIFY.mkdir(parents=True, exist_ok=True)
-    name = dt.datetime.now(JST).strftime("%Y%m%d-%H%M%S-%f") + "-alert.json"
-    (NOTIFY / name).write_text(json.dumps({"content": text}, ensure_ascii=False), encoding="utf-8")
-
-
-def main():
-    now = dt.datetime.now(JST)
-    stale = dt.timedelta(hours=float(os.environ.get("STALE_HOURS", "6")))
-    done = 0
-    for f in sorted(QUEUE.glob("*.json")):
-        item = json.loads(f.read_text(encoding="utf-8"))
-        when = dt.datetime.fromisoformat(item["publish_at"])
-        if when.tzinfo is None:
-            when = when.replace(tzinfo=JST)
-        if when > now:
-            continue
-        fmt = FORMAT_NAMES.get(item.get("format", "feed"), item.get("format"))
-        label = f"{when:%m/%d %H:%M} {fmt}「{item.get('title', item['id'])}」"
-        if now - when > stale:
-            item["error"] = f"予定時刻を{stale}以上過ぎていたため公開しませんでした"
-            FAILED.joinpath(f.name).write_text(json.dumps(item, ensure_ascii=False, indent=2), encoding="utf-8")
-            f.unlink()
-            alert(f"⚠️ {label} は予定時刻を大きく過ぎたため公開を止めました。必要なら台帳の日時を直してください。")
-            continue
-        try:
-            media_id, permalink = publish(item)
-        except Exception as e:  # noqa: BLE001
-            item["error"] = str(e)
-            item["failed_at"] = now.isoformat()
-            FAILED.joinpath(f.name).write_text(json.dumps(item, ensure_ascii=False, indent=2), encoding="utf-8")
-            f.unlink()
-            alert(f"❌ {label} の投稿に失敗しました。\n```{str(e)[:1500]}```")
-            print(f"FAILED {f.name}: {e}", file=sys.stderr)
-            continue
-        item.update(media_id=media_id, permalink=permalink, posted_at=dt.datetime.now(JST).isoformat())
-        if item.get("video"):  # 公開できた動画はリポジトリを軽く保つために消す（履歴には残る）
-            ROOT.joinpath(item["video"]).unlink(missing_ok=True)
-        POSTED.joinpath(f.name).write_text(json.dumps(item, ensure_ascii=False, indent=2), encoding="utf-8")
-        f.unlink()
-        alert(f"✅ {label} を投稿しました。\n{permalink}")
-        done += 1
-        print(f"POSTED {f.name} {permalink}")
-    print(f"published {done} item(s)")
-
-
-if __name__ == "__main__":
-    main()
+def permalink(media_id):
+    try:
+        return api("GET", media_id, fields="permalink").get("permalink", "")
+    except Exception:  # noqa: BLE001  投稿はできているので、リンクが取れなくても失敗にしない
+        return ""

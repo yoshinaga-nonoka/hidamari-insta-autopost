@@ -1,9 +1,10 @@
 # 毎日の自動タスク（Claude が実行する手順）
 
 このファイルは、Claude のスケジュール済みタスクが毎日 7:47 と 16:47（日本時間）に実行する手順です。
-台帳を整え、足りない素材を Discord で知らせ、「投稿OK」の投稿をデザインして予約します。
+台帳を整え、足りない素材を Discord で知らせ、素材がそろった投稿をデザインして、下書きとして Discord の確認に出します。
+Discord で ✅ が押された下書きだけが、予定時刻に投稿されます。Discord の返信への対応は `REPLY_TASK.md` の別のタスクが行います。
 投稿形式は **フィード**（画像1枚またはカルーセル）、**ストーリー**、**リール**（動画）の3つで、形式ごとに作るものと必要な素材が違います。
-実際の Instagram への投稿と Discord への送信は GitHub Actions（`.github/workflows/publish.yml`）が行います。
+実際の Instagram への投稿と Discord への送信は GitHub Actions（`.github/workflows/autopost.yml`）が行います。
 
 ## 使うもの
 - 台帳: Google スプレッドシート `1V8l-zHzc_3wMtOsx5_bTrIzqT_dyfzg4vXbH0gntayM`（Google Sheets コネクタ）
@@ -14,7 +15,10 @@
   - `設定` B2 素材入力フォームの事前入力URL（`{ID}` を投稿IDに置き換える）、B3 ネタ提案フォームURL、B4 通知を始める日数、B5 予定行を作る期間
   - `素材入力の回答` `ネタ提案の回答`（フォームの回答）。列は位置ではなく見出しの名前で探す。右端に「反映済み」（素材入力）、「採用」「反映済み」「通知済み」（ネタ提案）のチェックボックス列がなければ作る
 - 写真・動画: Google Drive コネクタでダウンロードする
-- このリポジトリ: 画像は `images/`、動画は `videos/`、予約は `queue/`、結果は `posted/` `failed/`、Discord 宛ては `notify/pending/`
+- このリポジトリ: 下書きは `drafts/<投稿ID>.enc`（暗号化したもの）、確認の状態は `review/<投稿ID>.json`（Actions が書く。変えない）、結果は `posted/` `failed/`、Discord 宛ては `notify/pending/`
+- 準備: `pip install pynacl`。`drafts/public_key.txt` がなければ Discord の Bot がまだ設定されていないので、手順 9・10 は飛ばす
+
+**このリポジトリは誰でも見られる。** 投稿前の画像・見出し・キャプション・素材や、台帳の担当者名を、暗号化せずにコミットしない。コミットメッセージにも書かない。
 
 日付・時刻はすべて日本時間（Asia/Tokyo）で扱う。
 
@@ -23,6 +27,7 @@
 1. **設定を読む。** `設定` と `必要情報` と `ラインナップ` を読む。
 
 2. **結果を台帳に戻す。** `posted/*.json` の投稿IDの行を「投稿済み」にし、「完成画像リンク」に permalink を書く。`failed/*.json` の行は「確認待ち」に戻し、「メモ」に error を書く。台帳に戻したら、そのファイルを `posted/done/` `failed/done/` に移す。
+   続けて `review/*.json` の `status` を台帳のステータスに合わせる: `waiting`→「確認待ち」、`approved`→「予約済み」、`posted`→「投稿済み」、`cancelled`→「取消」（台帳が「見送り」ならそのまま）、`expired`→「見送り」（メモに「✅がなかったため見送り」）、`invalid` `unknown`→「確認待ち」（メモに理由）。`status` が `posted` `tested` `expired` `cancelled` の `drafts/<投稿ID>.enc` と `drafts/answers/<投稿ID>.enc` は消す。`review/` のファイルは二重投稿を防ぐ記録なので消さない。
 
 3. **ラインナップから予定行を作る。** 今日から `設定!B5` 日先までの日付で、`ラインナップ` の有効な曜日に当たる日について、同じ投稿日・時刻・投稿形式の行がなければ `投稿予定` の末尾に追加する（種別、投稿形式、ステータス「下書き」、メモに「内容の目安」）。
 
@@ -40,34 +45,36 @@
 
 8. **Discord のまとめを作る。** その日まだ通知していない（「最終通知日」が今日でない）行だけを対象に、1通のメッセージにまとめる。通知した行の「最終通知日」に今日の日付を書く。
    - 素材が足りない投稿: `M/D(曜) HH:MM 形式・種別「見出し or 内容の目安」 足りないもの: ○○ → 入力フォーム: <設定!B2 の {ID} を投稿IDにしたURL>`。投稿日まで `必要情報` の締め切り日数を切っていたら先頭に「⚠️締め切りを過ぎています」と付け、担当者名を書く。
-   - 確認待ちの投稿: 「内容がそろいました。台帳で確認して『投稿OK』にしてください」と台帳のURL。
+   - 確認待ちの投稿は、下書きが1件ずつ Discord に届くので、まとめには載せない。
    - 新しいネタ提案: 提案者・種類・テーマ。
    - 対象がなければメッセージは作らない。
-   - 書き出し先: `notify/pending/YYYYMMDD-HHMM-daily.json`（`{"content": "…"}`）。2,000文字を超えても分割は Actions 側が行う。
+   - 本文を `design/work/daily.txt` に書き、`python3 scripts/draft.py notice design/work/daily.txt notify/pending/YYYYMMDD-HHMM-daily.enc` で暗号化して置く。2,000文字を超えても分割は Actions 側が行う。
 
-9. **「投稿OK」をデザインして予約する。** ステータスが「投稿OK」で、必須項目がそろい、`queue/<投稿ID>.json` がまだない行について、「投稿形式」ごとに次のとおり作る。作業場所は `design/work/<投稿ID>/`。「写真・動画のDriveリンク」の写真・動画は Drive から取得し、`photo1.jpg` `photo2.jpg` … `video.mp4` などとして置く。
-   - **フィード（画像1枚）**: `design/RULES.md` の「種別とレイアウト」の表でレイアウトを選び、「作り方」どおりに `post.html` を作って `python3 design/render.py design/work/<投稿ID>/post.html images/<投稿ID>.jpg` で書き出す。
-   - **フィード（カルーセル）**: 写真が2枚以上（10枚まで）あるとき。1枚目は上と同じくデザインして `images/<投稿ID>-1.jpg`。2枚目以降は写真をそのまま `python3 design/media.py photo <写真> images/<投稿ID>-2.jpg` で 4:5 に切り抜く（文字は入れない）。
-   - **ストーリー**: 写真か文字だけの画像を 1080×1920 で作る。RULES.md の「ストーリー」に従い `story` か `story-notice` レイアウトで `post.html` を作り、`images/<投稿ID>.jpg` に書き出す。リンクが動画だけなら、画像は作らず `python3 design/media.py video <動画> videos/<投稿ID>.mp4 --story` で変換する（60秒で切れる）。
-   - **リール**: `python3 design/media.py video <動画> videos/<投稿ID>.mp4` で変換する（1080×1920・H.264）。終了コード 2（95MB 超え。GitHub に置けない）なら予約せず、メモに「動画が大きすぎます。短くしてください」と書いて「確認待ち」に戻す。見出しか写真があれば、`story` レイアウトでカバー画像 `images/<投稿ID>-cover.jpg` を作る（なければカバーなし。動画の最初のコマが使われる）。
-   - Drive から動画を取得できなかったときは予約せず、メモに理由を書いて「確認待ち」に戻す。
+9. **素材がそろった投稿をデザインして、Discord の確認に出す。** ステータスが「確認待ち」か「投稿OK」で、必須項目がそろい、投稿日時がまだ来ておらず、`drafts/<投稿ID>.enc` も `review/<投稿ID>.json` もない行について、「投稿形式」ごとに次のとおり作る。作業場所は `design/work/<投稿ID>/`。「写真・動画のDriveリンク」の写真・動画は Drive から取得し、`photo1.jpg` `photo2.jpg` … `video.mp4` などとして置く。
+   - **フィード（画像1枚）**: `design/RULES.md` の「種別とレイアウト」の表でレイアウトを選び、「作り方」どおりに `post.html` を作って `python3 design/render.py design/work/<投稿ID>/post.html design/work/<投稿ID>/1.jpg` で書き出す。
+   - **フィード（カルーセル）**: 写真が2枚以上（10枚まで）あるとき。1枚目は上と同じくデザインして `design/work/<投稿ID>/1.jpg`。2枚目以降は写真をそのまま `python3 design/media.py photo <写真> design/work/<投稿ID>/2.jpg` で 4:5 に切り抜く（文字は入れない）。
+   - **ストーリー**: 写真か文字だけの画像を 1080×1920 で作る。RULES.md の「ストーリー」に従い `story` か `story-notice` レイアウトで `post.html` を作り、`design/work/<投稿ID>/1.jpg` に書き出す。リンクが動画だけなら、画像は作らず `python3 design/media.py video <動画> design/work/<投稿ID>/post.mp4 --story` で変換する（60秒で切れる）。
+   - **リール**: `python3 design/media.py video <動画> design/work/<投稿ID>/post.mp4` で変換する（1080×1920・H.264）。終了コード 2（95MB 超え。GitHub に置けない）なら下書きにせず、メモに「動画が大きすぎます。短くしてください」と書いて「確認待ち」に戻す。見出しか写真があれば、`story` レイアウトでカバー画像 `design/work/<投稿ID>/cover.jpg` を作る（なければカバーなし。動画の最初のコマが使われる）。
+   - 動画があるときは、`python3 design/media.py preview design/work/<投稿ID>/post.mp4 design/work/<投稿ID>/preview.mp4` で Discord 確認用の小さい動画も作る。
+   - **完成画像**: メモに「完成画像」とあるときは、Drive の画像が Canva などで仕上げたもの（営業カレンダーなど）なので、デザインせず `python3 design/media.py photo` で大きさだけそろえて使う。端の文字が切れていないかを必ず見る。
+   - Drive から動画を取得できなかったときは下書きにせず、メモに理由を書いて「確認待ち」に戻す。
    1. 書き出した画像は必ず目で見て、崩れがあれば直す。
    2. フィードとリールは RULES.md に従ってキャプションを書く（「定番ハッシュタグ」と「追加ハッシュタグ」の列）。ストーリーはキャプションを付けられないので書かない。
-   3. `queue/<投稿ID>.json` を作る。共通: `{"id", "format"("feed"/"story"/"reel"), "type"(種別), "title"(見出し), "publish_at"(ISO8601、+09:00付き)}`。形式ごとに:
-      - feed: `"images": ["images/<投稿ID>.jpg"]`（カルーセルは `-1.jpg` から順に並べる）、`"caption"`
-      - story: `"images": ["images/<投稿ID>.jpg"]` か `"video": "videos/<投稿ID>.mp4"` のどちらか
-      - reel: `"video": "videos/<投稿ID>.mp4"`、`"cover": "images/<投稿ID>-cover.jpg"`（あれば）、`"caption"`、`"share_to_feed": true`（フィードにも出す。メモに「リールタブだけ」とあれば false）
-   4. 台帳のステータスを「予約済み」にし、「完成画像リンク」に `https://github.com/<repo>/blob/main/<画像か動画のパス>` を書く（カルーセルは1枚目）。
-   5. Discord のまとめに「予約しました: M/D HH:MM 形式「見出し」（リンク）」を足す。
-   投稿日時がすでに過ぎている行は予約せず、メモに「日時が過ぎています」と書いて「確認待ち」に戻す。
+   3. `design/work/<投稿ID>/draft.json` を作る。項目は `scripts/draft.py` の先頭の説明のとおり（`id`, `format`, `type`, `title`, `publish_at`（+09:00 付き）, `caption`, `images`, `ledger`（台帳の行）など。`sources` には `post.html` を入れる。リールをフィードに出さないとき（メモに「リールタブだけ」）は `"share_to_feed": false`）。
+   4. `python3 scripts/draft.py design/work/<投稿ID>` で `drafts/<投稿ID>.enc` を作る。エラーが出たら直す。
+   5. 台帳のステータスは「確認待ち」のままにする。人が「投稿OK」にしていても、✅ は必要。
+   投稿日時がすでに過ぎている行は下書きを作らず、メモに「日時が過ぎています」と書く。
 
-10. **予約の取り消しと変更。** ステータスが「取消」か「見送り」なのに `queue/<投稿ID>.json` がある行は、そのファイルと、その投稿の画像・動画（`images/<投稿ID>*.jpg` `videos/<投稿ID>.mp4`）を消す。「予約済み」で台帳の投稿日・時刻が queue の publish_at と違う行は、publish_at を直す。「予約済み」の行で見出し・本文・写真・動画・投稿形式が変わっていたら、古い画像・動画を消してから 9 をやり直して上書きする。
+10. **下書きの取り消しと変更。** `review/<投稿ID>.json` の `status` が `waiting` か `approved` の投稿について:
+   - 台帳が「取消」か「見送り」なら `drafts/<投稿ID>.enc` を消す（Actions が Discord に知らせて止める）。
+   - 台帳の行から `ledger.json`（項目は `scripts/draft.py` の説明の `ledger` と同じ）を作り、`python3 scripts/draft.py ledger ledger.json` の結果を `review/<投稿ID>.json` の `ledger` と比べる。違えば人が台帳を直したということなので、9 をやり直して `drafts/<投稿ID>.enc` を上書きする。Discord に修正版が届き、✅ はもう一度必要になる。同じなら触らない（Discord の返信で直した内容を消さないため）。
+   `expired` `failed` `invalid` `cancelled` の投稿は、台帳の日時がこれからの日時に直され、ステータスが「確認待ち」に戻されていれば、9 と同じに作り直す。
 
-11. **保存する。** `design/work/` はコミットしない。変更を1つのコミットにまとめて main に push する（push すると Actions が動き、Discord に送られ、時刻の来た投稿が公開される）。
+11. **保存する。** `design/work/` はコミットしない。変更を1つのコミットにまとめて main に push する（push すると Actions が動き、下書きとまとめが Discord に送られる）。
 
 ## してはいけないこと
-- 台帳の「投稿OK」になっていない行を予約しない。
+- ✅ を待たずに投稿する方法を作らない。`review/` を書き換えない。`scripts/` と `.github/` を変えない。
 - 本文素材にない事実（価格・日付・材料など）を画像やキャプションに足さない。
 - 動画を AI で作ったり、写真から動画をこしらえたりしない。リールはスタッフが撮った動画だけで作る。
-- リンクスタンプ・アンケートなどストーリーのスタンプは API で付けられない。メモにスタンプの指示があるストーリーは予約せず、Discord のまとめに「スタンプ付きのストーリーはアプリから手動で投稿してください」と書いて「確認待ち」に戻す。
+- リンクスタンプ・アンケートなどストーリーのスタンプは API で付けられない。メモにスタンプの指示があるストーリーは下書きにせず、Discord のまとめに「スタンプ付きのストーリーはアプリから手動で投稿してください」と書いて「確認待ち」に戻す。
 - トークンや Webhook URL を台帳・コミット・メッセージに書かない（GitHub の Secrets にだけある）。
