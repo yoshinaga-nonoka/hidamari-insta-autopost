@@ -7,7 +7,9 @@
  *   3. 上の関数の選択欄で createForms を選び「実行」。権限の確認が出たら許可する
  *   4. 終わると「設定」タブに2つのフォームのURLが入る
  *   5. 写真のアップロード欄だけは Apps Script で作れないので、各フォームの編集画面で
- *      「ファイルのアップロード」質問を手で1つ追加する（手順書を参照）
+ *      「ファイルのアップロード」質問を手で1つ追加する（手順書を参照）。
+ *      リール用に動画も受け取れるよう、ファイルの種類は「画像」と「動画」を許可し、
+ *      最大ファイル数は10、最大サイズは1GBにする
  */
 function createForms() {
   const ss = SpreadsheetApp.getActive();
@@ -36,6 +38,9 @@ function createForms() {
   f2.setDescription('「こんな投稿をしたい」を気軽に送ってください。採用されたら投稿予定に入り、必要な素材はDiscordでお知らせします。');
   f2.addTextItem().setTitle('提案した人').setRequired(true);
   f2.addListItem().setTitle('投稿の種類').setChoiceValues(types).setRequired(true);
+  f2.addMultipleChoiceItem().setTitle('投稿形式')
+    .setChoiceValues(['フィード', 'ストーリー', 'リール'])
+    .setHelpText('リールは縦向きの動画が必要です。迷ったらフィード');
   f2.addDateItem().setTitle('投稿したい日（任意）');
   f2.addTextItem().setTitle('テーマ・見出し').setRequired(true);
   f2.addParagraphTextItem().setTitle('内容・伝えたいこと');
