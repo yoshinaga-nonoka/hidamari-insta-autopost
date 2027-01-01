@@ -109,6 +109,11 @@ def seal(meta, files, pub_hex):
     return SealedBox(PublicKey(pub_hex.strip().encode(), HexEncoder)).encrypt(buf.getvalue())
 
 
+def snowflake(when):
+    """その時刻に当たる Discord のメッセージID。"""
+    return (int(when.timestamp() * 1000) - 1420070400000) << 22
+
+
 def validate_collect(data):
     """素材集めのお願い。Discord に送れないものを先にはじく。"""
     if not ID_RE.fullmatch(str(data.get("id", ""))) or not str(data["id"]).startswith("collect-"):
@@ -119,6 +124,10 @@ def validate_collect(data):
         raise ValueError("until に +09:00 を付けてください")
     if not data.get("items") or not all(ID_RE.fullmatch(str(i.get("id", ""))) for i in data["items"]):
         raise ValueError("items に投稿IDを入れてください")
+    for src in (i["source"] for i in data["items"] if i.get("source")):
+        start, end = (dt.datetime.fromisoformat(src[k]) for k in ("from", "to"))
+        if not str(src.get("channel", "")).isdigit() or not start.tzinfo or not end.tzinfo or start >= end:
+            raise ValueError("source は channel（数字）, from, to（+09:00 付き）にしてください")
 
 
 # Discord に届いた写真・動画。Claude があとで開けるように、素材集めごとの鍵で暗号化し、

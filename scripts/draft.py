@@ -22,6 +22,9 @@ answer.json の項目: id, answer, handled_upto、投稿を取りやめるなら
   素材集めへの答えなら、ラインナップのメッセージを書き直す text、全部そろって受付を終えるときの done: true も使える
 collect.json の項目: id（collect- で始める）, title(スレッド名), text(お願いの全文。2,000文字まで),
   until(受付の終わり。+09:00 付き), items([{"id": 投稿ID, "label": 見出しなど}])
+  Discord のほかのチャンネルから写真と文章を取り込む投稿には、item に
+  source({"channel": チャンネルID, "from": 始まり, "to": 終わり（この時刻は含まない）}。+09:00 付き) を足す。
+  例: 12月のまとめなら from 2026-12-01T00:00:00+09:00, to 2027-01-01T00:00:00+09:00
 """
 import json
 import pathlib

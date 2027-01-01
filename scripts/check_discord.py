@@ -3,13 +3,16 @@
 
 ログは誰でも見られるので、サーバー名・チャンネル名・トークンは出さない。
 """
+import datetime as dt
 import json
 import os
+import pathlib
 import sys
 import urllib.error
 import urllib.request
 
 import config
+import draftbox
 from discord import Discord, DiscordError
 
 NEED = {"チャンネルを見る": 10, "メッセージを送る": 11, "埋め込みリンク": 14, "ファイルを添付": 15,
@@ -66,6 +69,28 @@ def check_discord():
     return bad + [f"Bot の権限が足りません: {name}" for name, bit in NEED.items() if not perms >> bit & 1]
 
 
+def check_sources():
+    """素材を取り込むチャンネル（collect/<ID>.enc の source）を Bot が読めるか。中身は出さず、数だけ出す。"""
+    token = (os.environ.get("DISCORD_BOT_TOKEN") or "").strip()
+    bad, d = [], Discord(token)
+    for f in sorted((pathlib.Path(__file__).resolve().parent.parent / "collect").glob("*.enc")):
+        for item in json.loads(draftbox.unseal_text(f.read_bytes(), token))["items"]:
+            src = item.get("source")
+            if not src:
+                continue
+            try:
+                kind = d.call("GET", f"/channels/{src['channel']}")["type"]
+                start, end = (draftbox.snowflake(dt.datetime.fromisoformat(src[k])) for k in ("from", "to"))
+                msgs = [m for m in d.messages_after(src["channel"], start) if int(m["id"]) < end]
+                print(f"OK  {f.stem}: チャンネルの種類 {kind}、メッセージ {len(msgs)} 件、"
+                      f"添付 {sum(len(m.get('attachments') or []) for m in msgs)} 件、"
+                      f"スレッド {sum('thread' in m for m in msgs)} 件、"
+                      f"文章あり {sum(bool(m.get('content')) for m in msgs)} 件")
+            except DiscordError as e:
+                bad.append(f"{f.stem}: 取り込むチャンネルを Bot が読めません ({e})")
+    return bad
+
+
 def check_claude():
     token = (os.environ.get("CLAUDE_FIRE_TOKEN") or "").strip()
     if not token:
@@ -85,7 +110,7 @@ def check_claude():
 
 def main():
     bad = []
-    for name, fn in (("Discord", check_discord), ("Claude の呼び出し", check_claude)):
+    for name, fn in (("Discord", check_discord), ("素材の取り込み元", check_sources), ("Claude の呼び出し", check_claude)):
         found = fn()
         print("\n".join(f"NG  {b}" for b in found) or f"OK  {name}")
         bad += found

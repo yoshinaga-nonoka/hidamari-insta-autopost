@@ -12,6 +12,7 @@ import draftbox
 HOSTS = ("cdn.discordapp.com", "media.discordapp.net")
 LIMIT = 60_000_000
 SIDE = 2160
+SOURCE_SIDE = 1800  # チャンネルからまとめて取り込む写真は枚数が多いので小さめに
 
 
 def download(url):
@@ -26,19 +27,19 @@ def download(url):
     return data
 
 
-def to_jpeg(data):
+def to_jpeg(data, side=SIDE):
     import pillow_heif
     from PIL import Image, ImageOps
     pillow_heif.register_heif_opener()
     img = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
-    img.thumbnail((SIDE, SIDE), Image.LANCZOS)
+    img.thumbnail((side, side), Image.LANCZOS)
     img.info.clear()
     out = io.BytesIO()
     img.save(out, "JPEG", quality=92, optimize=True)
     return out.getvalue()
 
 
-def store(attachment, folder, stem, key):
+def store(attachment, folder, stem, key, side=SIDE):
     """保存したファイル名を返す。写真・動画でないか、開けなければ None。"""
     for ext in ("jpg", "mp4"):
         if (folder / f"{stem}.{ext}.enc").exists():
@@ -46,7 +47,7 @@ def store(attachment, folder, stem, key):
     try:
         data = download(attachment["url"])
         video = data[4:8] == b"ftyp" and (attachment.get("content_type") or "").startswith("video/")
-        data, ext = (data, "mp4") if video else (to_jpeg(data), "jpg")
+        data, ext = (data, "mp4") if video else (to_jpeg(data, side), "jpg")
     except Exception as e:  # noqa: BLE001  開けない添付が1つあっても、ほかの素材は受け取る
         print(f"添付を開けません ({type(e).__name__})", file=sys.stderr)
         return None
