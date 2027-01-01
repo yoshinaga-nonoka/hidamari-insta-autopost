@@ -18,5 +18,10 @@
   "content": "6c46ab3494c5696e094ed7d96d5b3a16092547cfbcb987f89e8edb9a64e8a70b",
   "publish_at": "2027-01-04T18:00:00+09:00",
   "late_notice": false,
-  "pending": null
+  "pending": {
+    "upto": "1588589035763531927",
+    "at": "2027-01-02T01:07:10.972179+09:00",
+    "tries": 1,
+    "failed": false
+  }
 }
