@@ -10,16 +10,11 @@
   "messages": [
     "1588576203428733040"
   ],
-  "handled": "1588581893010358443",
+  "handled": "1588585692798263398",
   "sha": "9fd3f9676865dbeca73f691dcc336e287f899e92d3efffc48ba8a1f256ee77a1",
   "until": "2027-01-06T18:00:00+09:00",
-  "pending": {
-    "upto": "1588585692798263398",
-    "at": "2027-01-02T00:54:23.646408+09:00",
-    "tries": 1,
-    "failed": false
-  },
-  "answer_sha": "201f18dd7897493f2ff20b69bf2c2ee0f64f17266e900e0b950f298294211640",
+  "pending": null,
+  "answer_sha": "a95b670cce02186c93bac6c5b37ae5b0e602a8a074b07313297c098a380b52f8",
   "imported": "a0d1528c835fd02cf7a2ba6519f18f23304deb2643f2465eb450dbab3a1e37ba",
-  "complete": false
+  "complete": true
 }
