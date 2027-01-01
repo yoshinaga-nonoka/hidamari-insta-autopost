@@ -1,27 +1,24 @@
 {
   "id": "20261227-1800",
   "status": "waiting",
-  "handled": "1588585731520077845",
-  "ledger": "4b930a1db6a6db1d62885f913cfcfdeba4fa36d5f70752cc6c520d434093d9dc",
-  "version": 3,
+  "handled": "1588589035763531927",
+  "ledger": "ba439508a752ce2ad5c57bf409c35e682d20453bc5d96c2398c0256d69a06452",
+  "version": 4,
   "thread": "1588580594181476565",
   "current": {
     "channel": "1588580594181476565",
-    "message": "1588586995494690817"
+    "message": "1588590451903168618"
   },
   "messages": [
     "1588580594181476565",
     "1588586459819024464",
-    "1588586995494690817"
+    "1588586995494690817",
+    "1588590451903168618"
   ],
-  "sha": "5f87a3722f23524567425fe6f0a93163365e96d398d3cbdaf51bfc7b555738df",
-  "content": "6c46ab3494c5696e094ed7d96d5b3a16092547cfbcb987f89e8edb9a64e8a70b",
+  "sha": "b8a1cb2a12c19f2e8880f2061d07bb417290205680c1a786533bc4d1aac44f78",
+  "content": "681bc971a850bc2c4622661e50c4eb06f88591455afd87bc8be86d26e4ce96db",
   "publish_at": "2027-01-04T18:00:00+09:00",
   "late_notice": false,
-  "pending": {
-    "upto": "1588589035763531927",
-    "at": "2027-01-02T01:07:10.972179+09:00",
-    "tries": 1,
-    "failed": false
-  }
+  "pending": null,
+  "valid_hours": null
 }
