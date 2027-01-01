@@ -1,0 +1,19 @@
+{
+  "id": "20270101-1800",
+  "status": "waiting",
+  "handled": "1588482174037000244",
+  "ledger": "19ec6c4e5dbe426675e069607e6fed3578a8fb484c68cb49763446e0c42dd87d",
+  "version": 1,
+  "thread": "1588482174037000244",
+  "current": {
+    "channel": "1581871649005899796",
+    "message": "1588482174037000244"
+  },
+  "messages": [
+    "1588482174037000244"
+  ],
+  "sha": "8763fa9e116ada6df6f4631abd5b55d53d4761d9331d6ade9c999c8091162b52",
+  "content": "6ad4830d30152687862293f6c7404af9f15e433a22560ed9c667c294bc035f26",
+  "publish_at": "2027-01-01T18:00:00+09:00",
+  "late_notice": false
+}
