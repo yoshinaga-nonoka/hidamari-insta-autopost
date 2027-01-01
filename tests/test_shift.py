@@ -239,6 +239,18 @@ class ShiftTest(Base):
         self.assertEqual(len(self.sent("all")), 1)
 
 
+class SheetsTest(unittest.TestCase):
+    def test_header_blanked_by_date_columns(self):
+        with mock.patch.object(sheets, "rows", lambda s, t: [["", "", "名前", ""], ["2027-02-03 1:00:00", "2027-02", "A", "x"]]):
+            self.assertEqual(sheets.table("x", "t", shift.ANSWER_HEADER)[0][2], "A")
+        with mock.patch.object(sheets, "rows", lambda s, t: [["ほか", "", "名前"]]), self.assertRaises(ValueError):
+            sheets.table("x", "t", shift.ANSWER_HEADER)
+
+    def test_month(self):
+        self.assertEqual([sheets.month_of(x) for x in ("2027-02", "2027/02/01", "2027/2/1", "2027-12-01")],
+                         ["2027-02", "2027-02", "2027-02", "2027-12"])
+
+
 class AssignTest(unittest.TestCase):
     def test_fills_every_role_with_willing_people(self):
         people = [{"name": "a", "ok": ["1", "2"], "roles": {"K": 3}}, {"name": "b", "ok": ["1", "2"], "roles": {"D": 3, "K": 1}},

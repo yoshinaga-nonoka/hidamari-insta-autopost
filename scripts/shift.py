@@ -303,7 +303,7 @@ class ShiftBot(bot.Bot):
     def unanswered(self, st):
         """まだ答えていない人。名前 → Discord のID（登録がなければ None）。"""
         done = {re.sub(r"（新しい人）$", "", r[2]) for r in sheets.table(self.members.sheet, sheets.ANSWERS, ANSWER_HEADER)
-                if r[1] == st["id"][6:]}
+                if sheets.month_of(r[1]) == st["id"][6:]}
         names = [n for n in self.form(st)["members"] if n not in done]
         try:
             return self.members.ids(names)
