@@ -1,0 +1,23 @@
+name: いまいるメンバーの登録（名前が一致する人だけ）
+
+on:
+  push:
+    branches: ["claude/project-thread-tqaqz1"]
+    paths: ["scripts/match_members.py", ".github/workflows/match-members.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pynacl==1.6.2 pillow==13.0.0 pillow-heif==1.9.0
+      - env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_CHANNEL_ID: ${{ vars.DISCORD_CHANNEL_ID }}
+        run: python3 scripts/match_members.py --dry-run
