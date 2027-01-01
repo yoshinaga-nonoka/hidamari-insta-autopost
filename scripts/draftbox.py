@@ -66,6 +66,8 @@ def validate(meta, files):
     if not meta.get("title"):
         raise ValueError("title がありません")
     publish_time(meta)
+    if meta.get("valid_hours") is not None and not 0 < float(meta["valid_hours"]) <= 24 * 14:
+        raise ValueError("valid_hours は 336 までの数にしてください")
     images = meta.get("images") or []
     names = media_names(meta) + list(meta.get("sources") or [])
     if meta.get("preview"):

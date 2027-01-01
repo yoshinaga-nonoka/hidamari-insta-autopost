@@ -39,8 +39,8 @@ class FakeDiscord:
         self.msgs[m["id"]] = m
         return m
 
-    def send(self, channel, text, embed=None, files=None):
-        return self.new(channel, text, "BOT", embed=embed, files=files)
+    def send(self, channel, text, embed=None, files=None, mentions=()):
+        return self.new(channel, text, "BOT", embed=embed, files=files, mentions=list(mentions))
 
     def edit(self, channel, message, text):
         self.msgs[message]["content"] = text
@@ -193,6 +193,15 @@ class BotTest(Base):
         self.time = T0.replace(hour=13)
         self.tick()
         self.assertEqual(self.ig, [])
+        self.check()
+        self.tick()
+        self.assertEqual(self.ig, ["c1"])
+
+    def test_valid_hours_keeps_waiting(self):
+        self.draft(valid_hours=168)
+        self.tick()
+        self.time = T0.replace(day=13)
+        self.tick()
         self.check()
         self.tick()
         self.assertEqual(self.ig, ["c1"])

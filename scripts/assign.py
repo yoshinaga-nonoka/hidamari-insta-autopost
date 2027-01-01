@@ -7,11 +7,12 @@ input.json（名前が入るので design/work/ に置き、コミットしな�
   {"days": ["2/6", "2/7"],
    "people": [{"name": "A", "ok": ["2/6"], "maybe": ["2/7"],
                "roles": {"K": 5, "D": 0, "H": 3},      これまでに担当した回数。0 か書いていない役は割り当てない
+               "score": {"K": 4, "D": 2},              役ごとの評価（1〜5）。ある役は、回数より優先して使う
                "max": 4}],                             入る回数の上限（希望があるときだけ）
    "fixed": {"2/7": {"D": "A"}}}                       人が決めた担当。希望より優先する
 
 1日に K・D・H を1人ずつ。優先する順番は、(1) 空きを作らない (2) △ の日に入れない
-(3) 回数を公平にする (4) 慣れた役に入れる。同じ入力からは、いつも同じ案ができる。
+(3) 回数を公平にする (4) 評価の高い役、慣れた役に入れる。同じ入力からは、いつも同じ案ができる。
 """
 import itertools
 import json
@@ -27,6 +28,8 @@ def load(data):
     if len(people) != len(data["people"]):
         raise ValueError("同じ名前の人がいます")
     for p in people.values():
+        if not all(0 <= v <= 5 for v in (p.get("score") or {}).values()):
+            raise ValueError("score は 0〜5 にしてください")
         unknown = (set(p.get("ok") or []) | set(p.get("maybe") or [])) - set(days)
         if unknown:
             raise ValueError(f"days にない日付があります: {sorted(unknown)}")
@@ -38,6 +41,14 @@ def load(data):
     return days, people, data.get("fixed") or {}
 
 
+def skill(person, role):
+    """0〜1。評価があればそれ、なければこれまでの回数から決める。0 は割り当てない。"""
+    score, roles = (person.get("score") or {}).get(role), person.get("roles") or {}
+    if score is not None:
+        return score / 5
+    return roles.get(role, 0) / max(roles.values()) if roles.get(role) else 0
+
+
 def options(day, people, fixed):
     """その日にありうる組み合わせと、日ごとの費用。"""
     pick = {}
@@ -46,7 +57,7 @@ def options(day, people, fixed):
             pick[r] = [fixed[r]]
             continue
         pick[r] = [None] + [n for n, p in people.items() if n not in fixed.values()
-                            and day in set(p.get("ok") or []) | set(p.get("maybe") or []) and (p.get("roles") or {}).get(r)]
+                            and day in set(p.get("ok") or []) | set(p.get("maybe") or []) and skill(p, r) > 0]
     out = []
     for combo in itertools.product(*(pick[r] for r in ROLES)):
         names = [n for n in combo if n]
@@ -55,8 +66,7 @@ def options(day, people, fixed):
         cost = GAP * combo.count(None)
         for r, n in zip(ROLES, combo):
             if n and r not in fixed:
-                roles = people[n]["roles"]
-                cost += MAYBE * (day not in (people[n].get("ok") or [])) + SKILL * (1 - roles[r] / max(roles.values()))
+                cost += MAYBE * (day not in (people[n].get("ok") or [])) + SKILL * (1 - skill(people[n], r))
         out.append((cost, combo))
     return sorted(out, key=lambda x: (x[0], [n or "" for n in x[1]]))
 
