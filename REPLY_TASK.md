@@ -20,7 +20,7 @@ Discord の下書きに返信が付くと、GitHub Actions がこのタスクを
 
 ## 手順
 1. `pip install pynacl`。最新の main で、`review/<id>.json` の `status` が `waiting` か `approved` であることを確かめる。違えば何もせずに終える。
-2. `design/work/<id>/` を作り、`sources` のファイルを書き出す。写真が要るときは、台帳（`TASK.md` の「使うもの」）の投稿IDが同じ行の「写真・動画のDriveリンク」から取得し（`collect/…enc#…` の形のときの開き方も `TASK.md` にある）、`post.html` にある名前で置く。
+2. `design/work/<id>/` を作り、`sources` のファイルを書き出す。写真が要るときは、台帳（`TASK.md` の「使うもの」）の投稿IDが同じ行の「写真・動画のDriveリンク」から取得し（`collect/…enc#…` の形のときの開き方は `TASK.md` の手順9）、`post.html` にある名前で置く。
 3. 返信のとおりに直す。`design/RULES.md` を守る。画像を直したら `python3 design/render.py` で書き出し、必ず目で見て確かめる。画像に変わりがなくても、下書きには全部のファイルが要るので、同じ `post.html` から書き出し直す。
    - 価格・日付・営業時間などの事実は、返信にはっきり書かれているものだけ変える。あいまいなら変えずに `answer` で聞く。
    - ルールに合わない希望（ハッシュタグ4つ以上など）は、できない理由を `answer` に書く。

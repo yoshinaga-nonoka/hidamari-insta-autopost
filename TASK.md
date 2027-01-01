@@ -14,7 +14,7 @@ Discord で ✅ が押された下書きだけが、予定時刻に投稿され�
   - `必要情報` 上の表: 種別ごとの 写真/見出し/価格/本文素材 の 必須・任意・不要 と締め切り日数。下の表（「投稿形式」の見出しの行から）: 形式ごとの 写真/動画/見出し/キャプション と、締め切りに足す日数
   - `設定` B2 素材入力フォームの事前入力URL（`{ID}` を投稿IDに置き換える）、B3 ネタ提案フォームURL、B4 通知を始める日数、B5 予定行を作る期間
   - `素材入力の回答` `ネタ提案の回答`（フォームの回答）。列は位置ではなく見出しの名前で探す。右端に「反映済み」（素材入力）、「採用」「反映済み」「通知済み」（ネタ提案）のチェックボックス列がなければ作る
-- 写真・動画: Google Drive コネクタでダウンロードする。リンクが `collect/…enc#…` の形なら Discord に届いたものなので、`python3 scripts/draft.py photo "<その文字列>" <出力>` で開く（`#` の後ろは鍵。台帳の外に書かない）
+- 写真・動画: Google Drive コネクタでダウンロードする
 - このリポジトリ: 下書きは `drafts/<投稿ID>.enc`（暗号化したもの）、確認の状態は `review/<投稿ID>.json`（Actions が書く。変えない）、結果は `posted/` `failed/`、Discord 宛ては `notify/pending/`
 - 準備: `pip install pynacl`。`drafts/public_key.txt` がなければ Discord の Bot がまだ設定されていないので、手順 9・10 は飛ばす
 
@@ -50,7 +50,7 @@ Discord で ✅ が押された下書きだけが、予定時刻に投稿され�
    - 対象がなければメッセージは作らない。
    - 本文を `design/work/daily.txt` に書き、`python3 scripts/draft.py notice design/work/daily.txt notify/pending/YYYYMMDD-HHMM-daily.enc` で暗号化して置く。2,000文字を超えても分割は Actions 側が行う。
 
-9. **素材がそろった投稿をデザインして、Discord の確認に出す。** ステータスが「確認待ち」か「投稿OK」で、必須項目がそろい、投稿日時がまだ来ておらず、`drafts/<投稿ID>.enc` も `review/<投稿ID>.json` もない行について、「投稿形式」ごとに次のとおり作る。作業場所は `design/work/<投稿ID>/`。「写真・動画のDriveリンク」の写真・動画は Drive から取得し、`photo1.jpg` `photo2.jpg` … `video.mp4` などとして置く。
+9. **素材がそろった投稿をデザインして、Discord の確認に出す。** ステータスが「確認待ち」か「投稿OK」で、必須項目がそろい、投稿日時がまだ来ておらず、`drafts/<投稿ID>.enc` も `review/<投稿ID>.json` もない行について、「投稿形式」ごとに次のとおり作る。作業場所は `design/work/<投稿ID>/`。「写真・動画のDriveリンク」の写真・動画は Drive から取得し、`photo1.jpg` `photo2.jpg` … `video.mp4` などとして置く。リンクが `collect/…enc#…` の形なら Discord に届いたものなので、`python3 scripts/draft.py photo "<その文字列>" <出力>` で開く（`#` の後ろは鍵。台帳の外に書かない）
    - **フィード（画像1枚）**: `design/RULES.md` の「種別とレイアウト」の表でレイアウトを選び、「作り方」どおりに `post.html` を作って `python3 design/render.py design/work/<投稿ID>/post.html design/work/<投稿ID>/1.jpg` で書き出す。
    - **フィード（カルーセル）**: 写真が2枚以上（10枚まで）あるとき。1枚目は上と同じくデザインして `design/work/<投稿ID>/1.jpg`。2枚目以降は写真をそのまま `python3 design/media.py photo <写真> design/work/<投稿ID>/2.jpg` で 4:5 に切り抜く（文字は入れない）。
    - **ストーリー**: 写真か文字だけの画像を 1080×1920 で作る。RULES.md の「ストーリー」に従い `story` か `story-notice` レイアウトで `post.html` を作り、`design/work/<投稿ID>/1.jpg` に書き出す。リンクが動画だけなら、画像は作らず `python3 design/media.py video <動画> design/work/<投稿ID>/post.mp4 --story` で変換する（60秒で切れる）。
