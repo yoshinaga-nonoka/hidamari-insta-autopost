@@ -55,7 +55,7 @@ Discord で ✅ が押された下書きだけが、予定時刻に投稿され�
    - 対象がなければメッセージは作らない。
    - 本文を `design/work/daily.txt` に書き、`python3 scripts/draft.py notice design/work/daily.txt notify/pending/YYYYMMDD-HHMM-daily.enc` で暗号化して置く。2,000文字を超えても分割は Actions 側が行う。
 
-9. **素材がそろった投稿をデザインして、Discord の確認に出す。** ステータスが「確認待ち」か「投稿OK」で、必須項目がそろい、投稿日時がまだ来ておらず、`drafts/<投稿ID>.enc` も `review/<投稿ID>.json` もない行について、「投稿形式」ごとに次のとおり作る。作業場所は `design/work/<投稿ID>/`。「写真・動画のDriveリンク」の写真・動画は Drive から取得し、`photo1.jpg` `photo2.jpg` … `video.mp4` などとして置く。
+9. **素材がそろった投稿をデザインして、Discord の確認に出す。** ステータスが「確認待ち」か「投稿OK」で、必須項目がそろい、投稿日時がまだ来ておらず、`drafts/<投稿ID>.enc` も `review/<投稿ID>.json` もない行について、「投稿形式」ごとに次のとおり作る。作業場所は `design/work/<投稿ID>/`。「写真・動画のDriveリンク」の写真・動画は Drive から取得し、`photo1.jpg` `photo2.jpg` … `video.mp4` などとして置く。リンクが `collect/…enc#…` の形なら Discord に届いたものなので、`python3 scripts/draft.py photo "<その文字列>" <出力>` で開く（`#` の後ろは鍵。台帳の外に書かない）
    - **フィード（画像1枚）**: `design/RULES.md` の「種別とレイアウト」の表でレイアウトを選び、「作り方」どおりに `post.html` を作って `python3 design/render.py design/work/<投稿ID>/post.html design/work/<投稿ID>/1.jpg` で書き出す。
    - **フィード（カルーセル）**: 写真が2枚以上（10枚まで）あるとき。1枚目は上と同じくデザインして `design/work/<投稿ID>/1.jpg`。2枚目以降は写真をそのまま `python3 design/media.py photo <写真> design/work/<投稿ID>/2.jpg` で 4:5 に切り抜く（文字は入れない）。
    - **ストーリー**: 写真か文字だけの画像を 1080×1920 で作る。RULES.md の「ストーリー」に従い `story` か `story-notice` レイアウトで `post.html` を作り、`design/work/<投稿ID>/1.jpg` に書き出す。リンクが動画だけなら、画像は作らず `python3 design/media.py video <動画> design/work/<投稿ID>/post.mp4 --story` で変換する（60秒で切れる）。

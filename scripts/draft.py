@@ -5,6 +5,8 @@
         python3 scripts/draft.py answer <answer.json>      （返信への答えだけ。drafts/answers/<投稿ID>.enc を作る）
         python3 scripts/draft.py ledger <ledger.json>      （台帳の行の指紋を表示する。review/<投稿ID>.json の ledger と比べる）
         python3 scripts/draft.py notice <本文.txt> notify/pending/<名前>.enc   （Discord へのお知らせを暗号化する）
+        python3 scripts/draft.py collect <collect.json>    （素材のお願いを暗号化して collect/<ID>.enc を作る）
+        python3 scripts/draft.py photo "<collect/…enc#鍵>" <出力>   （Discord に届いた写真・動画を開く）
 
 フォルダに draft.json と、そこに書いたファイルを置いておく。draft.json の項目:
   id, format(feed/story/reel), type(種別), title(見出し), publish_at(+09:00 付き), caption
@@ -17,6 +19,9 @@
   test     true なら ✅ のあと Instagram には投稿せず、流れだけ確かめる
 返信への対応のときだけ使う項目（REPLY_TASK.md）: answer, handled_upto, base
 answer.json の項目: id, answer, handled_upto、投稿を取りやめるなら cancel: true
+  素材集めへの答えなら、ラインナップのメッセージを書き直す text、全部そろって受付を終えるときの done: true も使える
+collect.json の項目: id（collect- で始める）, title(スレッド名), text(お願いの全文。2,000文字まで),
+  until(受付の終わり。+09:00 付き), items([{"id": 投稿ID, "label": 見出しなど}])
 """
 import json
 import pathlib
@@ -48,6 +53,17 @@ def answer(src):
     print(f"wrote {out.relative_to(ROOT)}")
 
 
+def collect(src):
+    data = json.loads(pathlib.Path(src).read_text(encoding="utf-8"))
+    try:
+        draftbox.validate_collect(data)
+    except (ValueError, KeyError) as e:
+        sys.exit(f"素材のお願いを作れません: {e}")
+    out = ROOT / "collect" / f"{data['id']}.enc"
+    out.write_bytes(draftbox.seal_text(json.dumps(data, ensure_ascii=False), public_key()))
+    print(f"wrote {out.relative_to(ROOT)}")
+
+
 def main(folder):
     folder = pathlib.Path(folder)
     key = public_key()
@@ -72,6 +88,11 @@ if __name__ == "__main__":
         notice(*sys.argv[2:])
     elif len(sys.argv) == 3 and sys.argv[1] == "answer":
         answer(sys.argv[2])
+    elif len(sys.argv) == 3 and sys.argv[1] == "collect":
+        collect(sys.argv[2])
+    elif len(sys.argv) == 4 and sys.argv[1] == "photo":
+        pathlib.Path(sys.argv[3]).write_bytes(draftbox.unseal_photo(sys.argv[2], ROOT))
+        print(f"wrote {sys.argv[3]}")
     elif len(sys.argv) == 3 and sys.argv[1] == "ledger":
         print(draftbox.ledger_hash(json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))))
     elif len(sys.argv) == 2:

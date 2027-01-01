@@ -14,6 +14,7 @@ import zipfile
 
 from nacl.encoding import HexEncoder
 from nacl.public import PrivateKey, PublicKey, SealedBox
+from nacl.secret import SecretBox
 
 JST = dt.timezone(dt.timedelta(hours=9))
 ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,63}")
@@ -106,6 +107,40 @@ def seal(meta, files, pub_hex):
         for name, data in files.items():
             z.writestr("files/" + name, data)
     return SealedBox(PublicKey(pub_hex.strip().encode(), HexEncoder)).encrypt(buf.getvalue())
+
+
+def validate_collect(data):
+    """素材集めのお願い。Discord に送れないものを先にはじく。"""
+    if not ID_RE.fullmatch(str(data.get("id", ""))) or not str(data["id"]).startswith("collect-"):
+        raise ValueError("id は collect- で始めてください")
+    if not data.get("title") or not 0 < len(data.get("text") or "") <= 2000:
+        raise ValueError("title と、2,000文字までの text を入れてください")
+    if not dt.datetime.fromisoformat(data["until"]).tzinfo:
+        raise ValueError("until に +09:00 を付けてください")
+    if not data.get("items") or not all(ID_RE.fullmatch(str(i.get("id", ""))) for i in data["items"]):
+        raise ValueError("items に投稿IDを入れてください")
+
+
+# Discord に届いた写真・動画。Claude があとで開けるように、素材集めごとの鍵で暗号化し、
+# 「ファイルの場所#鍵」を Claude に渡す。この文字列は台帳だけに書き、リポジトリには書かない。
+
+def photo_key(bot_token, collect_id):
+    return hmac.new(b"hidamari-photo-v1", f"{bot_token}\n{collect_id}".encode(), hashlib.sha256).digest()
+
+
+def photo_ref(collect_id, name, key):
+    return f"collect/{collect_id}/{name}#{key.hex()}"
+
+
+def seal_photo(data, key):
+    return SecretBox(key).encrypt(data)
+
+
+def unseal_photo(ref, root):
+    m = re.fullmatch(r"(collect/[A-Za-z0-9-]+/[0-9]+-[0-9]+\.(?:jpg|mp4)\.enc)#([0-9a-f]{64})", ref.strip())
+    if not m:
+        raise ValueError("「collect/…enc#鍵」の形ではありません")
+    return SecretBox(bytes.fromhex(m[2])).decrypt((root / m[1]).read_bytes())
 
 
 def seal_text(text, pub_hex):

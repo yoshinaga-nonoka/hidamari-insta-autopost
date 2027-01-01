@@ -1,0 +1,16 @@
+{
+  "id": "collect-20270104",
+  "folder": "collect",
+  "status": "open",
+  "thread": "1588576203428733040",
+  "current": {
+    "channel": "1581871649005899796",
+    "message": "1588576203428733040"
+  },
+  "messages": [
+    "1588576203428733040"
+  ],
+  "handled": "1588576203428733040",
+  "sha": "e8db3cfb17d5bc79d1a20e85cbf1ae1af05de478d3fe677f8a62c8dfbf60d922",
+  "until": "2027-01-06T18:00:00+09:00"
+}

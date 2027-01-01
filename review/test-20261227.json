@@ -1,0 +1,21 @@
+{
+  "id": "test-20261227",
+  "status": "tested",
+  "handled": "1586422960426582120",
+  "ledger": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "version": 2,
+  "thread": "1586418385795817585",
+  "current": {
+    "channel": "1586418385795817585",
+    "message": "1586423524959195330"
+  },
+  "messages": [
+    "1586418385795817585",
+    "1586423524959195330"
+  ],
+  "sha": "e313ffe2d8c07367d3e17651fd98692f4cd43afd93c31806190d8d580431f46d",
+  "content": "071a8208e8a54f1a6bfa8db9fb1fdd0dc9b3c40b1420c7b45e6dadd224a89ce6",
+  "publish_at": "2026-12-27T18:00:00+09:00",
+  "late_notice": false,
+  "pending": null
+}
