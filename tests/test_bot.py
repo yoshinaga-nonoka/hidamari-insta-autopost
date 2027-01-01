@@ -16,6 +16,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts
 import bot  # noqa: E402
 import discord  # noqa: E402
 import draftbox  # noqa: E402
+import intake  # noqa: E402
 import publish  # noqa: E402
 
 TOKEN = "test-bot-token"
@@ -68,7 +69,7 @@ class FakeDiscord:
                 if m["channel_id"] == channel and int(i) > int(after)]
 
 
-class BotTest(unittest.TestCase):
+class Base(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -77,7 +78,7 @@ class BotTest(unittest.TestCase):
         self.sh(base, "init", "-q", "--bare", "-b", "main", str(self.remote))
         self.sh(base, "clone", "-q", str(self.remote), str(self.claude))
         self.sh(self.claude, "checkout", "-q", "-B", "main")
-        for d in ("drafts", "review", "posted", "failed", "images", "notify"):
+        for d in ("drafts", "review", "posted", "failed", "images", "notify", "collect"):
             (self.claude / d).mkdir()
             (self.claude / d / ".gitkeep").touch()
         self.push()
@@ -158,7 +159,8 @@ class BotTest(unittest.TestCase):
     def said(self):
         return "\n".join(m["content"] for m in self.d.msgs.values())
 
-    # --- テスト ---
+
+class BotTest(Base):
     def test_posts_once_after_check(self):
         self.draft()
         self.tick()
@@ -407,6 +409,110 @@ class BotTest(unittest.TestCase):
         for bad in ({"caption": "#a #b #c #d"}, {"images": []}, {"caption": ""}, {"images": ["post.html"]}):
             with self.assertRaises(ValueError):
                 self.draft(**bad)
+
+
+class CollectTest(Base):
+    """素材集め。"""
+    CID = "collect-1"
+
+    def ask(self, **kw):
+        data = {"id": self.CID, "title": "素材", "text": "秘密のラインナップ", "until": "2027-01-12T18:00:00+09:00",
+                "items": [{"id": "p1", "label": "秘密の見出し"}], **kw}
+        draftbox.validate_collect(data)
+        (self.claude / "collect" / f"{self.CID}.enc").write_bytes(draftbox.seal_text(json.dumps(data), KEY))
+        self.push()
+
+    @property
+    def cst(self):
+        return self.bot.load(self.CID, "collect")
+
+    def photo(self):
+        from PIL import Image
+        out = io.BytesIO()
+        exif = Image.Exif()
+        exif[0x010E] = "SECRET-PLACE"
+        Image.new("RGB", (3000, 1000), "red").save(out, "JPEG", exif=exif)
+        return out.getvalue()
+
+    def send(self, text, **kw):
+        return self.d.new(self.cst["thread"], text, "nonoka", **kw)
+
+    def reply_answer(self, **kw):
+        blob = draftbox.seal_text(json.dumps({"id": self.CID, **kw}), KEY)
+        (self.claude / "drafts/answers").mkdir(exist_ok=True)
+        (self.claude / f"drafts/answers/{self.CID}.enc").write_bytes(blob)
+        self.push()
+
+    def test_collect_round_trip(self):
+        self.ask()
+        self.assertTrue(self.tick())
+        self.tick()
+        self.assertEqual(self.said().count("秘密のラインナップ"), 1)
+        files = [{"url": "https://cdn.discordapp.com/a"}, {"url": "https://evil.test/b"}]
+        r = self.send("ないしょの返信", attachments=files)
+        with mock.patch.object(intake.urllib.request, "urlopen", lambda q, timeout=0: io.BytesIO(self.photo())
+                               if "discordapp" in q.full_url else self.fire(q)):
+            self.tick(1)
+            self.assertEqual(self.fires, [])    # 続きの写真を少し待つ
+            self.tick(1)
+            self.tick(1)
+        self.assertEqual(len(self.fires), 1)
+        got = self.fires[0]
+        self.assertEqual((got["kind"], got["handled_upto"], got["earlier_files"]), ("collect", r["id"], []))
+        self.assertEqual(got["replies"][0]["unreadable_files"], 1)
+        ref, = got["replies"][0]["files"]
+        self.sh(self.claude, "pull", "-q", "origin", "main")   # 呼び出した時点で Claude が読める
+        jpg = draftbox.unseal_photo(ref, self.claude)
+        self.assertNotIn(b"SECRET-PLACE", jpg)
+        from PIL import Image
+        self.assertEqual(Image.open(io.BytesIO(jpg)).size, (2160, 720))
+        late = self.send("あとから届いた分")
+        self.reply_answer(answer="受け取りました", text="そろった一覧", handled_upto=r["id"], done=True)
+        self.assertTrue(self.tick(2))           # 待つ間に届いた返信があるので、まだ閉じない
+        self.assertEqual(self.fires[1]["replies"][0]["text"], "あとから届いた分")
+        self.assertEqual(self.fires[1]["earlier_files"], [ref])
+        self.assertIn("そろった一覧", self.said())
+        self.reply_answer(answer="全部そろいました", handled_upto=late["id"], done=True)
+        self.assertFalse(self.tick())
+        self.assertEqual(self.cst["status"], "done")
+        dump = subprocess.run(["git", "log", "-p", "--text", "main"], cwd=self.remote, capture_output=True).stdout
+        for word in ("秘密のラインナップ", "ないしょの返信", "nonoka", ref.split("#")[1]):
+            self.assertNotIn(word.encode(), dump)
+            self.assertNotIn(json.dumps(word)[1:-1].encode(), dump)
+
+    def test_collect_closes_at_deadline(self):
+        self.ask()
+        self.tick()
+        self.time = T0 + dt.timedelta(days=4)
+        self.assertFalse(self.tick())
+        self.assertEqual(self.cst["status"], "closed")
+
+    def test_collect_deleted_thread_does_not_stop_posts(self):
+        self.ask()
+        self.draft()
+        self.tick()
+        self.check()
+        thread, real = self.cst["thread"], self.d.messages_after
+
+        def gone(channel, after):
+            if channel == thread:
+                raise discord.DiscordError(404)
+            return real(channel, after)
+        self.d.messages_after = gone
+        self.time = T0.replace(hour=12)
+        self.assertFalse(self.tick())
+        self.assertEqual((self.ig, self.cst["status"]), (["c1"], "closed"))
+
+    def test_collect_claude_down_then_retry(self):
+        self.ask()
+        self.tick()
+        self.send("写真です")
+        with mock.patch.object(bot.urllib.request, "urlopen", side_effect=OSError):
+            self.tick(5)
+        self.assertIn("反映できませんでした", self.said())
+        self.send("もう一度")
+        self.tick(2)
+        self.assertEqual(len(self.fires[0]["replies"]), 2)
 
 
 class NoticeTest(unittest.TestCase):
