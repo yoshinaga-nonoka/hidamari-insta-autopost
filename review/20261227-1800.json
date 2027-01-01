@@ -1,0 +1,19 @@
+{
+  "id": "20261227-1800",
+  "status": "waiting",
+  "handled": "1588580594181476565",
+  "ledger": "c1b90a88a68c9c78c5e02488248c0d155ef82567a61d41d54ed6b02afc943253",
+  "version": 1,
+  "thread": "1588580594181476565",
+  "current": {
+    "channel": "1581871649005899796",
+    "message": "1588580594181476565"
+  },
+  "messages": [
+    "1588580594181476565"
+  ],
+  "sha": "83b3de626e9426ce32946a231ad66134c700d6068e41e5a458b39e5867544252",
+  "content": "2f37699b3b362e65a63c9e2dc22ee4db1f3f817685e8fac1ee3cea3412449b2a",
+  "publish_at": "2027-01-04T18:00:00+09:00",
+  "late_notice": false
+}

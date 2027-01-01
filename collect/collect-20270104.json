@@ -11,6 +11,10 @@
     "1588576203428733040"
   ],
   "handled": "1588576203428733040",
-  "sha": "e8db3cfb17d5bc79d1a20e85cbf1ae1af05de478d3fe677f8a62c8dfbf60d922",
-  "until": "2027-01-06T18:00:00+09:00"
+  "sha": "9fd3f9676865dbeca73f691dcc336e287f899e92d3efffc48ba8a1f256ee77a1",
+  "until": "2027-01-06T18:00:00+09:00",
+  "pending": null,
+  "answer_sha": "1a95a7b7c72671340d6eaa028291c8706a6c20ba863f3c389cf08cd06cddd599",
+  "imported": "a0d1528c835fd02cf7a2ba6519f18f23304deb2643f2465eb450dbab3a1e37ba",
+  "complete": false
 }

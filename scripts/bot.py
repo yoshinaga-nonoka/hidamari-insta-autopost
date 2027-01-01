@@ -77,7 +77,12 @@ class Bot:
         self.channel = channel
         self.discord = Discord(token)
         self.sync_failures = 0
+        self.code = self.code_version()
+        self.outdated = False
         self.approvers = set(re.findall(r"\d+", os.environ.get("DISCORD_APPROVER_IDS") or ""))
+
+    def code_version(self):
+        return git("rev-parse", "HEAD:scripts", check=False).stdout
 
     # ---- 記録（review/<ID>.json。公開されるので、メッセージのIDや状態だけを書く） ----
 
@@ -225,6 +230,8 @@ class Bot:
         if data["id"] != st["id"]:
             return self.save(st)
         st["handled"] = str(max(int(st["handled"]), int(data["handled_upto"])))
+        if (st.get("pending") or {}).get("import"):
+            st["imported"] = st["pending"]["import"]
         st["pending"] = None
         if data.get("cancel"):
             st["status"] = "cancelled"
@@ -336,6 +343,8 @@ class Bot:
         self.take_answer(st)
         if st["status"] != "open":
             return
+        if self.handle_import(st):
+            return
         replies = self.replies(st, channel_messages)[:COLLECT_BATCH]
         if st.get("complete") and not replies:  # 答えを待つ間に届いた返信があれば、それも見てから閉じる
             st["status"] = "done"
@@ -347,31 +356,66 @@ class Bot:
             self.save(st)
             self.say(st, "⌛ 素材の受付を終わりました。")
 
-    def ask_collect(self, st, replies):
+    def handle_import(self, st):
+        """item に source（チャンネルと期間）があれば、その期間の投稿を1回だけ Claude に渡す。答えを待つ間は True。"""
+        data = self.open_collect(st["id"])
+        sources = [(i["id"], i["source"]) for i in data["items"] if i.get("source")]
+        digest = hashlib.sha256(json.dumps(sources, sort_keys=True).encode()).hexdigest()
+        p = st.get("pending")
+        if not sources or st.get("imported") == digest or (p and (not p.get("import") or p.get("failed"))):
+            return False
+        if p and now() - dt.datetime.fromisoformat(p["at"]) < CLAUDE_TIMEOUT:
+            return True
+        tries = p["tries"] + 1 if p else 1
+        try:
+            ok = tries <= 2 and self.ask_collect(st, [], sources)
+        except DiscordError as e:  # 読めないチャンネルがあっても、ほかの投稿の見張りは止めない
+            print(f"{st['id']}: 取り込むチャンネルを読めません ({e})", file=sys.stderr)
+            ok = False
+        st["pending"] = {"upto": st["handled"], "at": now().isoformat(), "tries": tries, "failed": not ok, "import": digest}
+        self.save(st)
+        if not ok:
+            self.say(st, "⚠️ チャンネルの写真を取り込めませんでした。写真はこのスレッドに送ってください。")
+        elif tries == 1:
+            self.say(st, "📥 チャンネルの写真と文章を取り込んでいます。できたらこのスレッドに返します。")
+        return ok
+
+    def source_messages(self, src):
+        start, end = (draftbox.snowflake(dt.datetime.fromisoformat(src[k])) for k in ("from", "to"))
+        return [m for m in self.discord.messages_after(src["channel"], start)
+                if int(m["id"]) < end and m.get("type", 0) in (0, 19)]
+
+    def open_collect(self, cid):
+        return json.loads(draftbox.unseal_text((ROOT / "collect" / f"{cid}.enc").read_bytes(), self.token))
+
+    def ask_collect(self, st, replies, sources=()):
         """届いた写真・動画を暗号化してリポジトリに置き、文章と一緒に Claude に渡す。"""
         cid = st["id"]
-        data = json.loads(draftbox.unseal_text((ROOT / "collect" / f"{cid}.enc").read_bytes(), self.token))
+        data = self.open_collect(cid)
         folder = ROOT / "collect" / cid
         earlier = sorted(p.name for p in folder.glob("*.enc"))
         key = draftbox.photo_key(self.token, cid)
-        out = []
-        for m in replies:
+
+        def read(m, side=intake.SIDE, length=2000):
             files, skipped = [], 0
             for i, a in enumerate(m.get("attachments") or [], 1):
-                name = intake.store(a, folder, f"{m['id']}-{i}", key)
+                name = intake.store(a, folder, f"{m['id']}-{i}", key, side)
                 if name:
                     files.append(draftbox.photo_ref(cid, name, key))
                 else:
                     skipped += 1
-            out.append({"at": message_time(m["id"]).isoformat(timespec="minutes"),
+            return {"at": message_time(m["id"]).isoformat(timespec="minutes"),
                         "from": m["author"].get("global_name") or m["author"].get("username"),
-                        "text": (m.get("content") or "")[:2000], "files": files, "unreadable_files": skipped})
+                        "text": (m.get("content") or "")[:length], "files": files, "unreadable_files": skipped}
+
+        out = [read(m) for m in replies]
+        posts = {pid: [read(m, intake.SOURCE_SIDE, 500) for m in self.source_messages(src)] for pid, src in sources}
         self.save(st)  # Claude が読めるように、呼び出す前に main に置く
-        new = {f for r in out for f in r["files"]}
+        new = {f for r in out + sum(posts.values(), []) for f in r["files"]}
         refs = [draftbox.photo_ref(cid, n, key) for n in earlier]
         return self.fire(st, json.dumps({
             "kind": "collect", "id": cid, "items": data["items"], "text": data["text"],
-            "handled_upto": replies[-1]["id"], "replies": out,
+            "handled_upto": replies[-1]["id"] if replies else st["handled"], "replies": out, "channel_posts": posts,
             "earlier_files": [r for r in refs if r not in new]}, ensure_ascii=False))
 
     # ---- ✅ と投稿 ----
@@ -530,6 +574,9 @@ class Bot:
         """1周。まだ見張るものがあれば True。"""
         if not self.sync():
             return True
+        if self.code_version() != self.code:  # 仕組みが更新された。古いコードのまま新しい指示を処理しない
+            self.outdated = True
+            return True
         for f in sorted((ROOT / "drafts").glob("*.enc")):
             if draftbox.ID_RE.fullmatch(f.stem):
                 self.guard(f.stem, self.take_draft, f.stem)
@@ -599,10 +646,10 @@ def main():
         if not busy:
             print("見張る下書きはありません。終了します")
             return
-        if now() > deadline:
+        if now() > deadline or bot.outdated:
             subprocess.run(["gh", "workflow", "run", "autopost.yml", "--ref", "main",
                             "--repo", os.environ["GITHUB_REPOSITORY"]], check=True)
-            print("時間なので、次の実行に引き継ぎます")
+            print("次の実行に引き継ぎます")
             return
         time.sleep(TICK)
 
