@@ -15,5 +15,11 @@
   "sha": "83b3de626e9426ce32946a231ad66134c700d6068e41e5a458b39e5867544252",
   "content": "2f37699b3b362e65a63c9e2dc22ee4db1f3f817685e8fac1ee3cea3412449b2a",
   "publish_at": "2027-01-04T18:00:00+09:00",
-  "late_notice": false
+  "late_notice": false,
+  "pending": {
+    "upto": "1588585731520077845",
+    "at": "2027-01-02T00:53:18.121967+09:00",
+    "tries": 1,
+    "failed": false
+  }
 }
