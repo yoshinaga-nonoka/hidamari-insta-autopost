@@ -1,0 +1,18 @@
+{
+  "id": "shift-2027-02",
+  "folder": "shift",
+  "sha": "cb31fd53637d277d4c9ea233fd666a10388c0ee47dbf14be6b9adcca23eae045",
+  "version": 1,
+  "thread": "1588587291373478119",
+  "handled": "1588587291373478119",
+  "messages": [
+    "1588587291373478119"
+  ],
+  "status": "days",
+  "proposal": {
+    "channel": "1581871649005899796",
+    "message": "1588587291373478119"
+  },
+  "nudged_at": "2027-01-02T00:58:45.926736+09:00",
+  "nudges": 0
+}
