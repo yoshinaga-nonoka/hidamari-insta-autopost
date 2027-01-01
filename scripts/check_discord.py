@@ -52,7 +52,9 @@ def check_discord():
         return [f"DISCORD_BOT_TOKEN が使えません ({e})"]
     print("OK  Bot のトークン")
     bad = []
-    if not d.call("GET", "/applications/@me").get("flags", 0) & (1 << 18 | 1 << 19):
+    flags = d.call("GET", "/applications/@me").get("flags", 0)
+    print("INFO  Server Members Intent（新しく入った人を調べる）: " + ("オン" if flags & (1 << 14 | 1 << 15) else "オフ"))
+    if not flags & (1 << 18 | 1 << 19):
         bad.append("Message Content Intent がオフです")
     channel_id = (os.environ.get("DISCORD_CHANNEL_ID") or "").strip()
     if not channel_id:
@@ -63,6 +65,7 @@ def check_discord():
         channel = d.call("GET", f"/channels/{channel_id}")
         guild = channel["guild_id"]
         member = d.call("GET", f"/guilds/{guild}/members/{me['id']}")
+        print("INFO  参加のお知らせのチャンネル: " + ("あり" if d.call("GET", f"/guilds/{guild}").get("system_channel_id") else "なし"))
         perms = channel_permissions(member, d.call("GET", f"/guilds/{guild}/roles"), channel, guild)
     except DiscordError as e:
         return bad + [f"Bot が通知のチャンネルを見られません ({e})。サーバーへの追加か、非公開チャンネルのメンバー追加が必要です"]

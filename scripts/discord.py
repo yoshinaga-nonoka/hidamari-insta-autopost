@@ -59,8 +59,9 @@ class Discord:
                 raise DiscordError(e.code, info.get("code")) from None
         raise DiscordError(429)
 
-    def send(self, channel, text, embed=None, files=None):
-        payload = {"content": text[:2000], "allowed_mentions": {"parse": []}}
+    def send(self, channel, text, embed=None, files=None, mentions=()):
+        """mentions に入れたIDの人だけに通知が届く。本文の @everyone などは効かない。"""
+        payload = {"content": text[:2000], "allowed_mentions": {"parse": [], "users": list(mentions)[:100]}}
         if embed:
             payload["embeds"] = [embed]
         return self.call("POST", f"/channels/{channel}/messages", payload, files)

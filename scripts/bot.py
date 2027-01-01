@@ -211,7 +211,8 @@ class Bot:
             self.post_version(st, meta, files, answer)
             if st["handled"] == "0":
                 st["handled"] = st["current"]["message"]
-            st.update(sha=sha, content=digest, status="waiting", publish_at=meta["publish_at"], late_notice=False)
+            st.update(sha=sha, content=digest, status="waiting", publish_at=meta["publish_at"], late_notice=False,
+                      valid_hours=meta.get("valid_hours"))
         self.save(st)
 
     def still_valid(self, st):
@@ -448,7 +449,8 @@ class Bot:
                          f"{when:%-m/%-d}({WEEK[when.weekday()]}) {when:%H:%M} に投稿します。"))
         if not due:
             return
-        if now() - when > STALE:
+        stale = dt.timedelta(hours=st["valid_hours"]) if st.get("valid_hours") else STALE
+        if now() - when > stale:
             st["status"] = "expired"
             self.save(st)
             return self.say(st, "⌛ 予定時刻から時間がたったので、この投稿は見送りました。出したいときは台帳の日時を直してください。")
@@ -459,7 +461,7 @@ class Bot:
             self.save(st)
             why = "返信への対応が終わっていない" if busy else "✅ がない"
             self.say(st, f"⏸ 予定時刻になりましたが、{why}ので投稿していません。"
-                         f"{(when + STALE):%H:%M} までに ✅ がそろえば、すぐ投稿します。")
+                         f"{(when + stale):%-m/%-d %H:%M} までに ✅ がそろえば、すぐ投稿します。")
 
     def publish(self, st):
         pid = st["id"]

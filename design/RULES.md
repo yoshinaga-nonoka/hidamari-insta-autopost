@@ -40,6 +40,7 @@ Canva で作っても、この HTML で自動生成しても同じ見た目に�
 | --- | --- | --- | --- | --- |
 | お知らせ | `notice` | NEWS | なし（KICKER は INFORMATION、BIG は「お知らせ」） | なし（NOTE に一言） |
 | お知らせ（休業・臨時休業など期間があるもの） | `notice-period` | NEWS | なし（TITLE に「年末年始休業の<br>お知らせ」など、LABEL に「休業期間」、FROM/TO に日付と曜日） | なし（ROW に再開日と営業時間、NOTE に一言） |
+| お知らせ（月の営業カレンダー） | `design/month_calendar.py` で作る（手順は `SHIFT_TASK.md`） | なし | なし | なし |
 | イベント | `event` | EVENT | なし（DATE `12.20`、DOW `SAT`、TIME `8:00–12:00`） | なし（SUB にコラボ先や場所） |
 | 営業報告 | `magazine` | REPORT | GOOD / MORNING | `vol.N ｜ 2026.12.06 SAT` |
 | 新メニュー | `magazine` | NEW MENU | NEW / MENU | `680円（税込）` |

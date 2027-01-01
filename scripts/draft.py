@@ -16,6 +16,7 @@
   sources  あとで直すときに要る元ファイル（post.html など、写真以外）。返信が来たときに Claude に渡る
   ledger   もとになった台帳の行（{"投稿日": "…", "投稿時刻": "…", "投稿形式": "…", "種別": "…", "見出し": "…",
            "写真・動画": "…", "本文素材": "…", "追加タグ": "…", "価格": "…"}。セルの表示どおり）
+  valid_hours  予定時刻を過ぎても、✅ が付けばすぐ投稿する時間（省略すると6時間）。営業カレンダーなど、遅れても出したいとき
   test     true なら ✅ のあと Instagram には投稿せず、流れだけ確かめる
 返信への対応のときだけ使う項目（REPLY_TASK.md）: answer, handled_upto, base
 answer.json の項目: id, answer, handled_upto、投稿を取りやめるなら cancel: true
