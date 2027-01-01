@@ -22,6 +22,7 @@
 4. 確認担当: Discord で ✅ を押す。直したいときはスレッドに返信すると、Claude（`REPLY_TASK.md`）が直して修正版が届く。修正版にはもう一度 ✅ が必要
 5. 素材集め: `collect/<ID>.enc` を置くと、Discord にラインナップと素材のお願いが届く。スレッドに写真や文章を送ると、Claude が台帳に入れて、そろった投稿の下書きを作る
 6. GitHub Actions: ✅ のある投稿を予定時刻に Instagram へ投稿する
+7. シフトと営業カレンダー（手順は `SHIFT_TASK.md`）: 毎月、Google フォームで集めたシフト希望から Claude が案を作り、Discord の ✅ でシフト表を確定にして、営業カレンダーの下書きを出す（`shift.yml`）
 
 テスト: `pip install pynacl pillow pillow-heif && python3 -m unittest discover tests`（外部にはつながない）
 
@@ -30,12 +31,14 @@
 | --- | --- |
 | `drafts/` | 承認前の下書き（暗号化）と、暗号化用の公開鍵 |
 | `collect/` | 素材のお願いと、Discord に届いた写真・動画（どちらも暗号化） |
+| `shift/` | シフトの受付の状態と、案内・シフト案（暗号化） |
 | `review/` | 確認と投稿の状態。二重投稿を防ぐ記録なので消さない |
 | `posted/` `failed/` | 投稿の結果 |
 | `images/` | 投稿画像（公開URLとして Instagram が読み込む） |
 | `notify/pending/` | Discord に送るメッセージ |
 | `design/` | デザインのルール・レイアウト・書き出しスクリプト |
 | `gas/create_forms.gs` | 投稿依頼フォーム（Google フォーム）を作るスクリプト（1回だけ実行） |
+| `gas/create_shift_form.gs` | シフト希望フォームを作り、毎月の候補日に入れ替えるスクリプト（1回だけ実行） |
 
 ## GitHub Secrets
 | 名前 | 中身 |

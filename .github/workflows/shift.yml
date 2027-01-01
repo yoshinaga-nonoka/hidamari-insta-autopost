@@ -1,0 +1,44 @@
+name: シフト希望とシフト案
+
+# シフト希望の締め切りを見張り、シフト案の ✅ を待つ。投稿は autopost.yml が別に行う。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "shift/*.enc"
+      - "shift/answers/*.enc"
+      - "scripts/shift.py"
+      - ".github/workflows/shift.yml"
+  schedule:
+    - cron: "41 * * * *"   # 締め切りと、見張りが途切れたときの保険（GitHub の都合で数時間おきになることがある）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: shift
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install --quiet pynacl==1.6.2 pillow==13.0.0 pillow-heif==1.9.0
+      - name: シフト希望とシフト案を見張る
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_CHANNEL_ID: ${{ vars.DISCORD_CHANNEL_ID }}
+          DISCORD_APPROVER_IDS: ${{ vars.DISCORD_APPROVER_IDS }}
+          CLAUDE_FIRE_TOKEN: ${{ secrets.CLAUDE_FIRE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/shift.py
