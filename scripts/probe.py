@@ -12,3 +12,4 @@ for f in (lambda: len(m.registry()), lambda: len(m.hr_names()), lambda: bool(m.f
           lambda: sheets.table(s, sheets.ANSWERS, ("送信日時", "対象月", "名前"))):
     try: print("一致 ok", f())
     except Exception as e: print("一致 error", type(e).__name__)
+# 2

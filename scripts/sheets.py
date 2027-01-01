@@ -4,6 +4,7 @@
 """
 import csv
 import io
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -30,9 +31,16 @@ def table(sheet_id, tab, header):
     """見出しの行より下。タブがないと Google は別のタブを返すので、見出しで確かめる。"""
     found = rows(sheet_id, tab)
     for i, r in enumerate(found):
-        if r[:len(header)] == list(header):
+        # 日付と見なされた列では、Google が見出しを空にして返す。「名前」は必ず文字の列なので、そこで見分ける
+        if len(r) >= len(header) and "名前" in r and all(c in (h, "") for c, h in zip(r, header)):
             return found[i + 1:]
     raise ValueError(f"「{tab}」タブがありません")
+
+
+def month_of(text):
+    """「2027-02」。シートで日付に変わって「2027/02/01」などになっていても、同じ形にそろえる。"""
+    m = re.match(r"(20\d\d)[-/年](\d{1,2})(?!\d)", text)
+    return f"{m[1]}-{int(m[2]):02d}" if m else text
 
 
 def form_open(url, month):
