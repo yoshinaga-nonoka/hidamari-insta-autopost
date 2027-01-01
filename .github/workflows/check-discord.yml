@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - run: pip install --quiet pynacl==1.6.2
       - name: 設定を確かめる（読むだけ）
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
