@@ -21,7 +21,7 @@
 <div class="flow"><span>Googleフォーム</span><i>→</i><span>投稿管理表（Googleスプレッドシート）</span><i>→</i><span>Claude 定期タスク</span><i>→</i><span>GitHub（drafts/ 暗号化）</span><i>→</i><span>GitHub Actions</span><i>→</i><span>Discord で ✅</span><i>→</i><span>Instagram</span></div>
 <table>
   <tr><th style="width:26%">部品</th><th>役割</th></tr>
-  <tr><td>Google フォーム ×2</td><td>素材入力フォーム（投稿IDを事前入力したリンクで開く）と、ネタ提案フォーム。回答は台帳の「素材入力の回答」「ネタ提案の回答」タブに入る。<code>gas/create_forms.gs</code> で作成。</td></tr>
+  <tr><td>Google フォーム</td><td>投稿依頼フォーム1つで、新しい投稿の依頼と、投稿IDへの素材の追加（事前入力リンクで開く）を受け取る。回答は台帳の「投稿依頼の回答」タブに入る。<code>gas/create_forms.gs</code> で作成。</td></tr>
   <tr><td>投稿管理表（台帳）</td><td>すべての投稿の予定・素材・ステータスを持つ唯一の正。</td></tr>
   <tr><td>Claude 定期タスク</td><td>毎日 7:47 / 16:47 に <a href="https://github.com/yoshinaga-nonoka/hidamari-insta-autopost/blob/main/TASK.md">TASK.md</a> の手順を実行。台帳の整理、Discord 通知文の作成、画像デザイン、予約ファイルの作成、main への push。</td></tr>
   <tr><td>GitHub リポジトリ</td><td>承認前の下書き（<code>drafts/</code>。暗号化）、確認の状態（<code>review/</code>）、投稿した画像（<code>images/</code>）、結果（<code>posted/</code> <code>failed/</code>）、通知（<code>notify/</code>）を置く。誰でも見られるので、承認前の内容は暗号化し、画像は投稿する瞬間に初めて公開する。</td></tr>
@@ -64,9 +64,9 @@
   <tr><th style="width:26%">タブ</th><th>内容</th></tr>
   <tr><td>ラインナップ</td><td>曜日・時刻・種別・内容の目安・有効。ここから予定行（下書き）が自動で作られる</td></tr>
   <tr><td>必要情報</td><td>種別ごとに 写真／見出し／価格／本文素材 が 必須・任意・不要 のどれか、と締め切り日数</td></tr>
-  <tr><td>設定</td><td>B2 素材入力フォームの事前入力URL（<code>{ID}</code> を投稿IDに置換）、B3 ネタ提案フォームURL、B4 通知を始める日数、B5 予定行を作る期間</td></tr>
+  <tr><td>設定</td><td>B2 素材追加用のURL（<code>{ID}</code> を投稿IDに置換）、B3 投稿依頼フォームURL、B4 通知を始める日数、B5 予定行を作る期間</td></tr>
   <tr><td>リスト</td><td>種別・定番ハッシュタグ・担当者の選択肢</td></tr>
-  <tr><td>素材入力の回答 / ネタ提案の回答</td><td>フォームの回答。右端のチェック列（反映済み・採用・通知済み）で処理済みを管理</td></tr>
+  <tr><td>投稿依頼の回答</td><td>フォームの回答。右端のチェック列「反映済み」で処理済みを管理</td></tr>
 </table>
 
 <h2>毎日の自動タスクの中身<small>DAILY TASK</small></h2>
@@ -75,10 +75,10 @@
   <li><code>posted/</code> <code>failed/</code> の結果を台帳に戻す（投稿済み＋permalink ／ 確認待ち＋エラー理由）</li>
   <li>ラインナップから先の予定行を作る（下書き）</li>
   <li>投稿IDを付ける</li>
-  <li>「採用」されたネタ提案を予定に追加する</li>
-  <li>素材入力の回答を、投稿IDが一致する行に上書き反映する</li>
+  <li>新しい投稿の依頼を予定に追加する</li>
+  <li>素材の追加の回答を、投稿IDが一致する行に上書き反映する</li>
   <li>通知期間内の行の不足情報を調べ、そろった下書きを「確認待ち」にする</li>
-  <li>Discord のまとめを1通作る（不足素材・新しいネタ提案）</li>
+  <li>Discord のまとめを1通作る（不足素材・新しい依頼）</li>
   <li>素材がそろった行をデザインし、暗号化した下書き <code>drafts/&lt;ID&gt;.enc</code> を作る（Discord に確認が届く）</li>
   <li>取消・見送り・日時変更・内容変更を下書きに反映する</li>
   <li>1コミットにまとめて main に push</li>
