@@ -586,3 +586,15 @@ class MultipartTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FooterTest(unittest.TestCase):
+    def test_footer_goes_between_body_and_tags(self):
+        text = draftbox.footer()
+        self.assertIn("北大生が営む", text)
+        got = draftbox.with_footer("見出し\n\n本文です。\n\n#a #b #c")
+        self.assertEqual(got, f"見出し\n\n本文です。\n\n{text}\n\n#a #b #c")
+        self.assertEqual(draftbox.with_footer(got), got)          # 二重に入れない
+        self.assertEqual(draftbox.with_footer("本文"), f"本文\n\n{text}")
+        self.assertEqual(draftbox.with_footer("", "story"), "")
+        self.assertEqual(draftbox.with_footer("x", "story"), "x")

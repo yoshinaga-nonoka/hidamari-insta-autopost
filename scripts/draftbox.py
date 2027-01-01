@@ -9,6 +9,7 @@ import hashlib
 import hmac
 import io
 import json
+import pathlib
 import re
 import zipfile
 
@@ -21,6 +22,29 @@ ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,63}")
 NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 # Instagram に出る内容。ここが1つでも変われば、もう一度 ✅ が必要になる
 CONTENT_KEYS = ("id", "format", "type", "title", "publish_at", "caption", "share_to_feed", "test")
+
+
+# フィードとリールのキャプションに必ず入れるお店の紹介文（2027/1/2 ののか指定）。本文の下・ハッシュタグの上に入る
+FOOTER_FILE = pathlib.Path(__file__).resolve().parent.parent / "design" / "caption-footer.txt"
+HASHTAG_LINE = re.compile(r"^\s*([#＃][^\s#＃]+\s*)+$")
+
+
+def footer():
+    return FOOTER_FILE.read_text(encoding="utf-8").strip() if FOOTER_FILE.exists() else ""
+
+
+def with_footer(caption, fmt="feed"):
+    """キャプションの本文とハッシュタグのあいだに紹介文を入れる。すでに入っていれば何もしない。"""
+    text = footer()
+    if fmt == "story" or not caption or not text or text in caption:
+        return caption
+    lines = caption.rstrip().split("\n")
+    cut = len(lines)
+    while cut > 0 and (HASHTAG_LINE.match(lines[cut - 1]) or (not lines[cut - 1].strip() and cut < len(lines))):
+        cut -= 1
+    body = "\n".join(lines[:cut]).rstrip()
+    tags = "\n".join(l for l in lines[cut:] if l.strip())
+    return "\n\n".join(x for x in (body, text, tags) if x)
 
 
 def private_key(bot_token):
@@ -100,6 +124,7 @@ def validate(meta, files):
 
 
 def seal(meta, files, pub_hex):
+    meta = dict(meta, caption=with_footer(meta.get("caption"), meta.get("format")))
     validate(meta, files)
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:

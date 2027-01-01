@@ -152,7 +152,8 @@ class Bot:
         lines.append(ASK)
         if answer:
             lines.insert(0, answer[:1000] + "\n")
-        embed = {"title": "キャプション", "description": plain(meta["caption"])[:4096]} if meta.get("caption") else None
+        caption = draftbox.with_footer(meta.get("caption"), meta.get("format"))
+        embed = {"title": "キャプション", "description": plain(caption)[:4096]} if caption else None
         names = list(meta.get("images") or []) + [meta[k] for k in ("cover", "preview") if meta.get(k)]
         msg = self.discord.send(st.get("thread") or self.channel, "\n".join(lines), embed,
                                 [(n, files[n]) for n in names])
@@ -468,6 +469,8 @@ class Bot:
         work = ROOT / ".publish" / pid
         work.mkdir(parents=True, exist_ok=True)
         item, public = dict(meta), []
+        # 紹介文の決まりより前に作った下書きにも入れる（すでに入っていれば変わらない）
+        item["caption"] = draftbox.with_footer(meta.get("caption"), meta.get("format"))
 
         def expose(name):
             rel = f"images/{pid}-{st['content'][:8]}-{len(public) + 1}.jpg"
@@ -509,7 +512,7 @@ class Bot:
             print(f"{pid}: 投稿の結果が分かりません ({type(e).__name__})", file=sys.stderr)
             return self.unknown(st)
         link = publish.permalink(media)
-        record = {k: meta.get(k) for k in ("id", "format", "type", "title", "publish_at", "caption")}
+        record = {k: item.get(k) for k in ("id", "format", "type", "title", "publish_at", "caption")}
         record.update(images=public, media_id=media, permalink=link, posted_at=now().isoformat())
         (ROOT / "posted" / f"{pid}.json").write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
         st["status"] = "posted"
