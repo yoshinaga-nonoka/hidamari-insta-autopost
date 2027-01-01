@@ -20,14 +20,16 @@
 2. Claude（毎日 7:47 と 16:47、手順は `TASK.md`）: 台帳を整え、足りない素材を Discord に通知し、そろった投稿をデザインして、暗号化した下書きを `drafts/` に置く
 3. GitHub Actions（`autopost.yml`）: 下書きを Discord に送り、1分ごとに ✅ と返信を確かめる
 4. 確認担当: Discord で ✅ を押す。直したいときはスレッドに返信すると、Claude（`REPLY_TASK.md`）が直して修正版が届く。修正版にはもう一度 ✅ が必要
-5. GitHub Actions: ✅ のある投稿を予定時刻に Instagram へ投稿する
+5. 素材集め: `collect/<ID>.enc` を置くと、Discord にラインナップと素材のお願いが届く。スレッドに写真や文章を送ると、Claude が台帳に入れて、そろった投稿の下書きを作る
+6. GitHub Actions: ✅ のある投稿を予定時刻に Instagram へ投稿する
 
-テスト: `pip install pynacl && python3 -m unittest discover tests`（外部にはつながない）
+テスト: `pip install pynacl pillow pillow-heif && python3 -m unittest discover tests`（外部にはつながない）
 
 ## フォルダ
 | 場所 | 中身 |
 | --- | --- |
 | `drafts/` | 承認前の下書き（暗号化）と、暗号化用の公開鍵 |
+| `collect/` | 素材のお願いと、Discord に届いた写真・動画（どちらも暗号化） |
 | `review/` | 確認と投稿の状態。二重投稿を防ぐ記録なので消さない |
 | `posted/` `failed/` | 投稿の結果 |
 | `images/` | 投稿画像（公開URLとして Instagram が読み込む） |

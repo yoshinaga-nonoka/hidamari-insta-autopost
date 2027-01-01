@@ -5,6 +5,7 @@ GitHub Actions（autopost.yml）が1つだけ動かす。承認待ちの下書�
   1. drafts/<ID>.enc に新しい下書きがあれば Discord に送る（2回目以降は同じスレッドに修正版として送る）
   2. スレッドの返信を集めて Claude に渡す（Claude が直した下書きが 1 に戻ってくる）
   3. ✅ を確かめ、予定時刻が来たものを投稿する
+collect/<ID>.enc（素材集め）があれば、そのお願いを送り、スレッドに届いた写真と文章を Claude に渡す。
 
 守ること:
   - ✅ は「最新の下書きのメッセージ」に付いたものだけ数える。内容が変われば新しいメッセージになるので、
@@ -29,6 +30,7 @@ from nacl.exceptions import CryptoError
 
 import config
 import draftbox
+import intake
 import notify
 import publish
 from discord import Discord, DiscordError
@@ -41,6 +43,8 @@ TICK = 60
 BUDGET = dt.timedelta(minutes=float(os.environ.get("BUDGET_MINUTES") or 320))
 STALE = dt.timedelta(hours=float(os.environ.get("STALE_HOURS") or 6))
 REPLY_SETTLE = dt.timedelta(seconds=40)      # 続けて書いている途中かもしれないので少し待つ
+COLLECT_SETTLE = dt.timedelta(seconds=90)    # 写真は何回かに分けて届くことが多い
+COLLECT_BATCH = 25
 CLAUDE_TIMEOUT = dt.timedelta(minutes=25)
 WEEK = "月火水木金土日"
 ASK = "✅ を押すと、この日時に自動で投稿します。直したいところはスレッドに返信してください。"
@@ -77,15 +81,15 @@ class Bot:
 
     # ---- 記録（review/<ID>.json。公開されるので、メッセージのIDや状態だけを書く） ----
 
-    def path(self, pid):
-        return ROOT / "review" / f"{pid}.json"
+    def path(self, pid, folder="review"):
+        return ROOT / folder / f"{pid}.json"
 
-    def load(self, pid):
-        p = self.path(pid)
+    def load(self, pid, folder="review"):
+        p = self.path(pid, folder)
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
     def write(self, st):
-        self.path(st["id"]).write_text(json.dumps(st, ensure_ascii=False, indent=2), encoding="utf-8")
+        self.path(st["id"], st.get("folder", "review")).write_text(json.dumps(st, ensure_ascii=False, indent=2), encoding="utf-8")
 
     def commit(self, *paths):
         git("add", "-A", "--", *paths)
@@ -96,7 +100,7 @@ class Bot:
 
     def save(self, st, *paths):
         self.write(st)
-        if self.commit("review", *paths):
+        if self.commit(st.get("folder", "review"), *paths):
             self.push()
 
     def push(self):
@@ -224,7 +228,11 @@ class Bot:
         st["pending"] = None
         if data.get("cancel"):
             st["status"] = "cancelled"
+        if st.get("folder") == "collect":
+            st["complete"] = bool(data.get("done"))
         self.save(st)
+        if data.get("text") and st.get("folder") == "collect":
+            self.discord.edit(st["current"]["channel"], st["current"]["message"], data["text"])
         if data.get("cancel"):
             self.retire(st["current"], "🚫 この投稿は取りやめました。")
             return self.say(st, data["answer"][:1900])
@@ -240,7 +248,7 @@ class Bot:
                  if not m["author"].get("bot") and m.get("type", 0) in (0, 19)}
         return [found[k] for k in sorted(found, key=int)]
 
-    def handle_replies(self, st, replies):
+    def handle_replies(self, st, replies, ask=None, settle=REPLY_SETTLE, hold="このままでは投稿しません。"):
         """対応していない返信があれば True（その間は投稿しない）。"""
         if not replies:
             return False
@@ -250,24 +258,20 @@ class Bot:
             return True
         if p and p.get("failed") and int(newest) <= int(p["upto"]):
             return True
-        if now() - message_time(newest) < REPLY_SETTLE:
+        if now() - message_time(newest) < settle:
             return True
         tries = p["tries"] + 1 if p and not p.get("failed") else 1
-        ok = tries <= 2 and self.ask_claude(st, replies)
+        ok = tries <= 2 and (ask or self.ask_claude)(st, replies)
         st["pending"] = {"upto": newest, "at": now().isoformat(), "tries": tries, "failed": not ok}
         self.save(st)
         if not ok:
-            self.say(st, "⚠️ 返信を反映できませんでした。このままでは投稿しません。もう一度返信するか、"
+            self.say(st, f"⚠️ 返信を反映できませんでした。{hold}もう一度返信するか、"
                          "Claude のプロジェクトで直してください。")
         elif tries == 1:
             self.say(st, "✍️ 確認しています。できたらこのスレッドに返します。")
         return True
 
     def ask_claude(self, st, replies):
-        token = os.environ.get("CLAUDE_FIRE_TOKEN")
-        if not token:
-            print("CLAUDE_FIRE_TOKEN が未設定です", file=sys.stderr)
-            return False
         _, meta, files = self.open_draft(st["id"])
         body = {
             "draft": {k: meta.get(k) for k in draftbox.CONTENT_KEYS + ("images", "video", "cover", "preview", "sources")},
@@ -283,6 +287,13 @@ class Bot:
         if len(text) > 65000:
             body["sources"] = {}
             text = json.dumps(body, ensure_ascii=False)
+        return self.fire(st, text)
+
+    def fire(self, st, text):
+        token = os.environ.get("CLAUDE_FIRE_TOKEN")
+        if not token:
+            print("CLAUDE_FIRE_TOKEN が未設定です", file=sys.stderr)
+            return False
         req = urllib.request.Request(config.CLAUDE_FIRE_URL, method="POST", data=json.dumps({"text": text}).encode(),
                                      headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json",
                                               "anthropic-version": "2023-06-01"})
@@ -292,6 +303,76 @@ class Bot:
         except Exception as e:  # noqa: BLE001
             print(f"{st['id']}: Claude を呼べません ({type(e).__name__} {getattr(e, 'code', '')})", file=sys.stderr)
             return False
+
+    # ---- 素材集め（collect/<ID>.enc） ----
+
+    def take_collect(self, cid):
+        """素材のお願いを送り、スレッドを作る。お願いが書き直されたら、同じメッセージを直す。"""
+        st = self.load(cid, "collect") or {"id": cid, "folder": "collect", "status": "open"}
+        blob = (ROOT / "collect" / f"{cid}.enc").read_bytes()
+        sha = hashlib.sha256(blob).hexdigest()
+        if st.get("sha") == sha or st["status"] != "open":
+            return
+        data = json.loads(draftbox.unseal_text(blob, self.token))
+        draftbox.validate_collect(data)
+        if data["id"] != cid:
+            raise ValueError("素材集めのIDがファイル名と違います")
+        if dt.datetime.fromisoformat(data["until"]) <= now():
+            st["status"] = "closed"
+        elif st.get("current"):
+            self.discord.edit(self.channel, st["current"]["message"], data["text"])
+        else:
+            msg = self.discord.send(self.channel, data["text"])
+            try:
+                st["thread"] = self.discord.start_thread(self.channel, msg["id"], data["title"])
+            except DiscordError:
+                self.discord.delete(self.channel, msg["id"])
+                raise
+            st.update(current={"channel": self.channel, "message": msg["id"]}, messages=[msg["id"]], handled=msg["id"])
+        st.update(sha=sha, until=data["until"])
+        self.save(st)
+
+    def review_collect(self, st, channel_messages):
+        self.take_answer(st)
+        if st["status"] != "open":
+            return
+        replies = self.replies(st, channel_messages)[:COLLECT_BATCH]
+        if st.get("complete") and not replies:  # 答えを待つ間に届いた返信があれば、それも見てから閉じる
+            st["status"] = "done"
+            return self.save(st)
+        busy = self.handle_replies(st, replies, self.ask_collect, COLLECT_SETTLE, "")
+        waiting = busy and not (st.get("pending") or {}).get("failed")
+        if now() >= dt.datetime.fromisoformat(st["until"]) and not waiting:
+            st["status"] = "closed"
+            self.save(st)
+            self.say(st, "⌛ 素材の受付を終わりました。")
+
+    def ask_collect(self, st, replies):
+        """届いた写真・動画を暗号化してリポジトリに置き、文章と一緒に Claude に渡す。"""
+        cid = st["id"]
+        data = json.loads(draftbox.unseal_text((ROOT / "collect" / f"{cid}.enc").read_bytes(), self.token))
+        folder = ROOT / "collect" / cid
+        earlier = sorted(p.name for p in folder.glob("*.enc"))
+        key = draftbox.photo_key(self.token, cid)
+        out = []
+        for m in replies:
+            files, skipped = [], 0
+            for i, a in enumerate(m.get("attachments") or [], 1):
+                name = intake.store(a, folder, f"{m['id']}-{i}", key)
+                if name:
+                    files.append(draftbox.photo_ref(cid, name, key))
+                else:
+                    skipped += 1
+            out.append({"at": message_time(m["id"]).isoformat(timespec="minutes"),
+                        "from": m["author"].get("global_name") or m["author"].get("username"),
+                        "text": (m.get("content") or "")[:2000], "files": files, "unreadable_files": skipped})
+        self.save(st)  # Claude が読めるように、呼び出す前に main に置く
+        new = {f for r in out for f in r["files"]}
+        refs = [draftbox.photo_ref(cid, n, key) for n in earlier]
+        return self.fire(st, json.dumps({
+            "kind": "collect", "id": cid, "items": data["items"], "text": data["text"],
+            "handled_upto": replies[-1]["id"], "replies": out,
+            "earlier_files": [r for r in refs if r not in new]}, ensure_ascii=False))
 
     # ---- ✅ と投稿 ----
 
@@ -413,8 +494,11 @@ class Bot:
 
     # ---- くり返し ----
 
-    def states(self):
-        return [json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "review").glob("*.json"))]
+    def states(self, folder="review"):
+        return [json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / folder).glob("*.json"))]
+
+    def open_collects(self):
+        return [s for s in self.states("collect") if s["status"] == "open" and s.get("thread")]
 
     def recover(self):
         """前の実行が投稿の途中で止まっていたら、やり直さずに知らせる。"""
@@ -428,6 +512,11 @@ class Bot:
         except (DiscordError, OSError, CryptoError, ValueError, KeyError) as e:
             if getattr(e, "status", None) in (401, 403):
                 raise SetupError("Bot のトークンか権限が足りません") from None
+            if getattr(e, "status", None) == 404 and fn == self.review_collect:
+                st = self.load(pid, "collect")
+                st["status"] = "closed"
+                self.save(st)
+                return
             if getattr(e, "status", None) == 404 and fn == self.review:
                 st = self.load(pid)
                 st["status"] = "cancelled"
@@ -444,9 +533,13 @@ class Bot:
         for f in sorted((ROOT / "drafts").glob("*.enc")):
             if draftbox.ID_RE.fullmatch(f.stem):
                 self.guard(f.stem, self.take_draft, f.stem)
+        for f in sorted((ROOT / "collect").glob("*.enc")):
+            if draftbox.ID_RE.fullmatch(f.stem):
+                self.guard(f.stem, self.take_collect, f.stem)
         active = [s for s in self.states() if s["status"] in ACTIVE]
-        if active:
-            oldest = min((s["handled"] for s in active), key=int)
+        collects = self.open_collects()
+        if active or collects:
+            oldest = min((s["handled"] for s in active + collects), key=int)
             try:
                 channel_messages = self.discord.messages_after(self.channel, oldest)
             except (DiscordError, OSError) as e:
@@ -456,7 +549,9 @@ class Bot:
                 return True
             for st in active:
                 self.guard(st["id"], self.review, st, channel_messages)
-        return any(s["status"] in ACTIVE for s in self.states())
+            for st in collects:
+                self.guard(st["id"], self.review_collect, st, channel_messages)
+        return any(s["status"] in ACTIVE for s in self.states()) or bool(self.open_collects())
 
     def publish_key(self):
         p = ROOT / "drafts" / "public_key.txt"
