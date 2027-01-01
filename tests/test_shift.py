@@ -269,6 +269,26 @@ class AssignTest(unittest.TestCase):
                   {"name": "b", "ok": ["1"], "roles": {"K": 1, "D": 9}, "score": {"K": 5, "D": 2, "H": 0}}]
         self.assertEqual(assign.solve({"days": ["1"], "people": people})["shift"]["1"], {"K": "b", "D": "a"})
 
+    def test_weak_kitchen_needs_strong_hall(self):
+        def solve(hall, **kw):
+            people = [{"name": "k", "ok": ["1"], "score": {"K": 2, "H": 0, "D": 0}}, {"name": "h", "ok": ["1"], "score": {"K": 0, "H": hall, "D": 0}},
+                      {"name": "d", "ok": ["1"], "score": {"K": 0, "H": 0, "D": 5}, "leader": True}]
+            return assign.solve({"days": ["1"], "people": people, **kw})
+        self.assertEqual(solve(5)["shift"]["1"], {"K": "k", "D": "d", "H": "h"})
+        self.assertEqual(solve(5)["leaders"], {"1": ["d"]})
+        r = solve(4)
+        self.assertEqual(r["shift"]["1"], {"D": "d", "H": "h"})          # 守れないなら、K を空けて知らせる
+        self.assertIn("1: K がいない", r["warnings"])
+        r = solve(4, fixed={"1": {"K": "k", "H": "h"}})
+        self.assertEqual(len(r["shift"]["1"]), 3)
+        self.assertEqual(len(r["warnings"]), 1)
+        self.assertEqual(solve(4, fixed={"1": {"K": "k"}})["shift"]["1"]["K"], "k")
+
+    def test_zero_is_never_assigned_and_leader_is_preferred(self):
+        people = [{"name": "a", "ok": ["1"], "roles": {"K": 9}, "score": {"K": 0}}, {"name": "b", "ok": ["1"], "score": {"K": 5}},
+                  {"name": "c", "maybe": ["1"], "score": {"K": 3}, "leader": True}]
+        self.assertEqual(assign.solve({"days": ["1"], "people": people})["shift"]["1"], {"K": "c"})
+
     def test_fixed_and_max(self):
         people = [{"name": "a", "ok": ["1", "2"], "roles": {"K": 9}, "max": 1}, {"name": "b", "maybe": ["1", "2"], "roles": {"K": 1}}]
         r = assign.solve({"days": ["1", "2"], "people": people, "fixed": {"2": {"K": "a"}}})
