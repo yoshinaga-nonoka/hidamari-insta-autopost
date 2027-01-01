@@ -480,6 +480,58 @@ class CollectTest(Base):
             self.assertNotIn(word.encode(), dump)
             self.assertNotIn(json.dumps(word)[1:-1].encode(), dump)
 
+    def test_import_month_from_channel(self):
+        real, self.time = self.time, dt.datetime(2026, 11, 30, 23, 0, tzinfo=JST)
+        a = [{"url": "https://cdn.discordapp.com/a"}]
+        self.d.new("src", "11月のセット", "nonoka", attachments=a)
+        self.time = dt.datetime(2026, 12, 5, tzinfo=JST)
+        self.d.new("123", "焼き鮭セット", "nonoka", attachments=a)
+        self.time = dt.datetime(2027, 1, 1, tzinfo=JST)
+        self.d.new("123", "1月のセット", "nonoka", attachments=a)
+        self.time = real
+        src = {"channel": "123", "from": "2026-12-01T00:00:00+09:00", "to": "2027-01-01T00:00:00+09:00"}
+        self.ask(items=[{"id": "p1", "label": "まとめ", "source": src}])
+        with mock.patch.object(intake.urllib.request, "urlopen", lambda q, timeout=0: io.BytesIO(self.photo())
+                               if "discordapp" in q.full_url else self.fire(q)):
+            for _ in range(4):
+                self.tick()
+            post, = self.fires[0]["channel_posts"]["p1"]
+            self.assertEqual((len(self.fires), post["text"], len(post["files"])), (1, "焼き鮭セット", 1))
+            r = self.send("返信")
+            self.tick(2)
+            self.assertEqual(len(self.fires), 1)    # 取り込みの答えが先
+            self.reply_answer(answer="1枚選びました", handled_upto=self.fires[0]["handled_upto"])
+            self.tick(2)
+            self.tick()
+        self.assertEqual([f["handled_upto"] for f in self.fires][1:], [r["id"]])
+        self.assertEqual(self.fires[1]["channel_posts"], {})
+
+    def test_import_unreadable_channel_does_not_stop_posts(self):
+        src = {"channel": "123", "from": "2026-12-01T00:00:00+09:00", "to": "2027-01-01T00:00:00+09:00"}
+        self.ask(items=[{"id": "p1", "label": "まとめ", "source": src}])
+        real = self.d.messages_after
+
+        def denied(channel, after):
+            if channel == "123":
+                raise discord.DiscordError(403)
+            return real(channel, after)
+        self.d.messages_after = denied
+        self.tick()
+        self.tick()
+        self.assertEqual(self.said().count("取り込めませんでした"), 1)
+        self.send("代わりの写真")
+        self.tick(2)
+        self.assertEqual(self.fires[0]["replies"][0]["text"], "代わりの写真")
+
+    def test_new_code_hands_over_before_processing(self):
+        self.tick()
+        (self.claude / "scripts").mkdir()
+        (self.claude / "scripts/x.py").write_text("1")
+        self.ask()
+        self.assertTrue(self.tick())
+        self.assertTrue(self.bot.outdated)
+        self.assertEqual(self.d.msgs, {})
+
     def test_collect_closes_at_deadline(self):
         self.ask()
         self.tick()
