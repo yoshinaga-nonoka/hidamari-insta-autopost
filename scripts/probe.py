@@ -13,3 +13,4 @@ for f in (lambda: len(m.registry()), lambda: len(m.hr_names()), lambda: bool(m.f
     try: print("一致 ok", f())
     except Exception as e: print("一致 error", type(e).__name__)
 # 2
+# 3
