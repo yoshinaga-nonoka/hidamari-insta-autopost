@@ -109,6 +109,11 @@ def seal(meta, files, pub_hex):
     return SealedBox(PublicKey(pub_hex.strip().encode(), HexEncoder)).encrypt(buf.getvalue())
 
 
+def snowflake(when):
+    """その時刻に当たる Discord のメッセージID。"""
+    return (int(when.timestamp() * 1000) - 1420070400000) << 22
+
+
 def validate_collect(data):
     """素材集めのお願い。Discord に送れないものを先にはじく。"""
     if not ID_RE.fullmatch(str(data.get("id", ""))) or not str(data["id"]).startswith("collect-"):
