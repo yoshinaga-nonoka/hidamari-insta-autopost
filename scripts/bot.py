@@ -7,6 +7,8 @@ GitHub Actions（autopost.yml）が1つだけ動かす。承認待ちの下書�
   3. ✅ を確かめ、予定時刻が来たものを投稿する
 collect/<ID>.enc（素材集め）があれば、そのお願いを送り、スレッドに届いた写真と文章を Claude に渡す。
 
+Claude のスレッドでののかさんが承認した下書き（approved_in: claude）は、Discord に送らず予定時刻に投稿する。
+
 守ること:
   - ✅ は「最新の下書きのメッセージ」に付いたものだけ数える。内容が変われば新しいメッセージになるので、
     前の ✅ は効かない。投稿の直前にもう一度 Discord で ✅ を確かめる。
@@ -40,6 +42,7 @@ JST = draftbox.JST
 ACTIVE = ("waiting", "approved")
 FINAL = ("posting", "posted", "tested", "unknown")  # 投稿済みか、その可能性がある。同じIDは二度と出さない
 TICK = 60
+QUIET_LEAD = dt.timedelta(hours=12)           # Discord に送らない予約は、この時間前から見張る（それまでは3時間ごとの定期実行に任せる）
 BUDGET = dt.timedelta(minutes=float(os.environ.get("BUDGET_MINUTES") or 320))
 STALE = dt.timedelta(hours=float(os.environ.get("STALE_HOURS") or 6))
 REPLY_SETTLE = dt.timedelta(seconds=40)      # 続けて書いている途中かもしれないので少し待つ
@@ -137,7 +140,10 @@ class Bot:
             raise ValueError("投稿ID がファイル名と違います")
         return hashlib.sha256(blob).hexdigest(), meta, files
 
-    def say(self, st, text):
+    def say(self, st, text, problem=False):
+        """quiet（Claude で承認済み）の投稿は、うまくいかなかったときだけ Discord に知らせる。"""
+        if st.get("quiet") and not problem:
+            return
         self.discord.send(st.get("thread") or self.channel, text)
 
     def post_version(self, st, meta, files, answer):
@@ -171,6 +177,8 @@ class Bot:
             self.retire(old, "⚠️ これは前の案です。スレッドのいちばん新しい案に ✅ を押してください。")
 
     def retire(self, where, text):
+        if not where:  # Discord に送っていない投稿
+            return
         try:
             self.discord.edit(where["channel"], where["message"], text)
             self.discord.remove_check(where["channel"], where["message"])
@@ -189,8 +197,15 @@ class Bot:
             print(f"{pid}: 下書きを開けません ({type(e).__name__})", file=sys.stderr)
             # 前の案が承認済みでも、直そうとした内容が分からないまま前の案を出さない
             st.update(sha=sha, status="invalid")
-            self.say(st, f"⚠️ `{pid}` の下書きを開けませんでした。作り直すまで投稿しません。")
+            self.say(st, f"⚠️ `{pid}` の下書きを開けませんでした。作り直すまで投稿しません。", problem=True)
             return self.save(st)
+
+        if meta.get("approved_in") == "claude" and not st.get("current"):
+            st.update(sha=sha, content=draftbox.content_hash(meta, files), status="approved", quiet=True,
+                      publish_at=meta["publish_at"], valid_hours=meta.get("valid_hours"),
+                      ledger=draftbox.ledger_hash(meta.get("ledger") or {}))
+            return self.save(st)
+        st.pop("quiet", None)
 
         pending = st.get("pending")
         answer = meta.get("answer") or ""
@@ -429,15 +444,16 @@ class Bot:
     def review(self, st, channel_messages):
         if not (ROOT / "drafts" / f"{st['id']}.enc").exists():
             self.say(st, "この投稿は台帳で取り消されたので、投稿しません。")
-            self.retire(st["current"], "🚫 この投稿は取りやめました。")
+            self.retire(st.get("current"), "🚫 この投稿は取りやめました。")
             st["status"] = "cancelled"
             return self.save(st)
-        self.take_answer(st)
+        if not st.get("quiet"):
+            self.take_answer(st)
         if st["status"] not in ACTIVE:
             return
         when = draftbox.publish_time(st)
-        busy = self.handle_replies(st, self.replies(st, channel_messages))
-        ok = self.approved(st)
+        busy = not st.get("quiet") and self.handle_replies(st, self.replies(st, channel_messages))
+        ok = bool(st.get("quiet")) or self.approved(st)
         due = when <= now()
         if ok != (st["status"] == "approved"):
             st["status"] = "approved" if ok else "waiting"
@@ -453,7 +469,8 @@ class Bot:
         if now() - when > stale:
             st["status"] = "expired"
             self.save(st)
-            return self.say(st, "⌛ 予定時刻から時間がたったので、この投稿は見送りました。出したいときは台帳の日時を直してください。")
+            return self.say(st, "⌛ 予定時刻から時間がたったので、この投稿は見送りました。出したいときは台帳の日時を直してください。",
+                            problem=True)
         if ok and not busy:
             return self.publish(st)
         if not st.get("late_notice"):
@@ -519,7 +536,7 @@ class Bot:
         (ROOT / "posted" / f"{pid}.json").write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
         st["status"] = "posted"
         self.save(st, "posted")
-        self.retire(st["current"], f"🎉 投稿しました。\n{link}")
+        self.retire(st.get("current"), f"🎉 投稿しました。\n{link}")
         self.say(st, f"🎉 投稿しました。\n{link}")
         print(f"POSTED {pid}")
 
@@ -533,13 +550,13 @@ class Bot:
         st["status"] = "failed"
         self.save(st, "failed", "images")
         reason = str(error).replace(os.environ.get("IG_ACCESS_TOKEN") or "\0", "***")[:1200]
-        self.say(st, f"❌ 投稿に失敗しました（Instagram には出ていません）。\n```{reason}```")
+        self.say(st, f"❌ 投稿に失敗しました（Instagram には出ていません）。\n```{reason}```", problem=True)
 
     def unknown(self, st):
         st["status"] = "unknown"
         self.save(st)
         self.say(st, "⚠️ 投稿できたかどうかを確認できませんでした。二重投稿を防ぐため、自動ではやり直しません。"
-                     "Instagram を見て、出ていなければ Claude のプロジェクトで知らせてください。")
+                     "Instagram を見て、出ていなければ Claude のプロジェクトで知らせてください。", problem=True)
 
     # ---- くり返し ----
 
@@ -590,6 +607,10 @@ class Bot:
                 self.guard(f.stem, self.take_collect, f.stem)
         active = [s for s in self.states() if s["status"] in ACTIVE]
         collects = self.open_collects()
+        for st in active:
+            if st.get("quiet"):
+                self.guard(st["id"], self.review, st, [])
+        active = [s for s in active if not s.get("quiet")]
         if active or collects:
             oldest = min((s["handled"] for s in active + collects), key=int)
             try:
@@ -603,7 +624,10 @@ class Bot:
                 self.guard(st["id"], self.review, st, channel_messages)
             for st in collects:
                 self.guard(st["id"], self.review_collect, st, channel_messages)
-        return any(s["status"] in ACTIVE for s in self.states()) or bool(self.open_collects())
+        return any(s["status"] in ACTIVE and self.watching(s) for s in self.states()) or bool(self.open_collects())
+
+    def watching(self, st):
+        return not st.get("quiet") or draftbox.publish_time(st) - now() <= QUIET_LEAD
 
     def publish_key(self):
         p = ROOT / "drafts" / "public_key.txt"

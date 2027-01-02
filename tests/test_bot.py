@@ -180,6 +180,37 @@ class BotTest(Base):
         self.tick()
         self.assertEqual(self.ig, ["c1"])
 
+    def test_approved_in_claude_posts_without_discord(self):
+        self.draft(approved_in="claude", format="story", caption=None, publish_at="2027-01-11T18:00:00+09:00")
+        self.assertFalse(self.tick())           # まだ先なので、動き続けない
+        self.assertEqual(self.st["status"], "approved")
+        self.time = T0 + dt.timedelta(days=1)   # 9:00。12時間前を切ったら見張る
+        self.assertTrue(self.tick())
+        self.assertEqual(self.ig, [])
+        self.time = self.time.replace(hour=18)
+        self.tick()
+        self.tick()
+        self.assertEqual(self.ig, ["c1"])
+        self.assertEqual(self.st["status"], "posted")
+        self.assertEqual(self.d.msgs, {})
+
+    def test_approved_in_claude_cancel_and_failure(self):
+        self.draft(approved_in="claude")
+        self.tick()
+        (self.claude / "drafts/p1.enc").unlink()
+        self.push()
+        self.time = T0.replace(hour=12)
+        self.tick()
+        self.assertEqual((self.ig, self.st["status"], self.d.msgs), ([], "cancelled", {}))
+
+    def test_approved_in_claude_tells_failure(self):
+        self.publish_error = publish.Rejected("x")
+        self.draft(approved_in="claude")
+        self.time = T0.replace(hour=12)
+        self.tick()
+        self.assertEqual(self.st["status"], "failed")
+        self.assertIn("失敗", self.said())
+
     def test_never_posts_without_check(self):
         self.draft()
         for _ in range(12):

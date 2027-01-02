@@ -18,6 +18,8 @@
            "写真・動画": "…", "本文素材": "…", "追加タグ": "…", "価格": "…"}。セルの表示どおり）
   valid_hours  予定時刻を過ぎても、✅ が付けばすぐ投稿する時間（省略すると6時間）。営業カレンダーなど、遅れても出したいとき
   test     true なら ✅ のあと Instagram には投稿せず、流れだけ確かめる
+  approved_in  "claude" にすると Discord に送らず、予定時刻にそのまま投稿する。ののかさんが Claude のスレッドで
+           完成画像と日時を見て承認した投稿だけに使う（毎日の自動タスクや返信への対応では使わない）
 返信への対応のときだけ使う項目（REPLY_TASK.md）: answer, handled_upto, base
 answer.json の項目: id, answer, handled_upto、投稿を取りやめるなら cancel: true
   素材集めへの答えなら、ラインナップのメッセージを書き直す text、全部そろって受付を終えるときの done: true も使える
