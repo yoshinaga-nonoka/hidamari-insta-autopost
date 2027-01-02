@@ -1,40 +1,69 @@
 <!DOCTYPE html>
-<!-- ストーリー「メニュー紹介」（1080×1920）: 生成りの地に、写真・メニュー名・価格を1品ずつ。
+<!-- ストーリー「メニュー紹介」（1080×1920）: 曲線で切り抜いた写真と、弧に沿った英語名、金の線に止まる鳥。
      上の約250pxと下の約340pxはInstagramの表示で隠れるので、文字は入れない。
-     差し替え: {{PHOTO}}（なければ .photo ごと消し、body に class="text-only"）/ {{EN}}=英語名（<br>可）/ {{TITLE}} / {{PRICE}}（¥800 など）
-               {{BODY}}=説明（p.lead 1行 と、必要なら div.row の一覧）。事実はメニュー表のとおりに書く。 -->
+     差し替え: {{SHAPE}}=arch / blob / wave（続けて同じ形にしない）/ {{PHOTO}} / {{FOCUS}}=写真の位置（xMidYMid など）/ {{EN}}=英語名 /
+               {{TITLE}} / {{BADGE}}=丸の中（<b>¥800</b> など）/ {{BODY}}=p.lead か div.row / {{BIRD}}=bird-left.svg か bird-right.svg /
+               {{NOTE}}=「※写真はイメージです」（店の写真なら空）。事実はメニュー表のとおりに書く。 -->
 <html lang="ja"><head><meta charset="utf-8"><meta name="canvas" content="1080x1920"><link rel="stylesheet" href="../base.css">
 <style>
   html, body { height: 1920px; font-variant-numeric: lining-nums; }
-  .photo { position: absolute; left: 0; right: 0; top: 350px; height: 620px; }
-  .brand { top: 270px; }
-  .tag { top: 256px; }
-  .text { position: absolute; left: 72px; right: 72px; top: 1004px; height: 490px; }
-  .text-only .text { top: 430px; height: 1080px; display: flex; flex-direction: column; justify-content: center; }
-  .en { font-family: var(--latin); font-size: 32px; letter-spacing: .16em; color: var(--gold); text-transform: uppercase; }
-  .title { font-size: 76px; letter-spacing: .05em; line-height: 1.3; margin-top: 14px; }
-  .price { display: flex; align-items: center; gap: 28px; margin: 26px 0 30px; font-family: var(--latin); font-size: 64px; letter-spacing: .03em; }
-  .price::before { content: ""; flex: 1; height: 2px; background: var(--line); }
-  .price small { font-family: var(--mincho); font-size: 28px; letter-spacing: .06em; }
-  .lead { font-size: 33px; line-height: 1.75; letter-spacing: .04em; }
-  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 30px; font-size: 36px; line-height: 1.6;
-         padding: 20px 0; border-bottom: 2px solid var(--line); }
-  .row b { font-family: var(--latin); font-weight: 400; font-size: 42px; white-space: nowrap; }
-  .text-only .title { font-size: 92px; margin-bottom: 40px; }
-  .text-only .lead { margin-top: 44px; }
-  .footer-rule { bottom: 400px; }
-  .footer { bottom: 350px; }
+  svg.art { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+  .s { display: none; }
+  .arch .s-arch, .blob .s-blob, .wave .s-wave { display: inline; }
+  .gold { fill: none; stroke: var(--gold); stroke-width: 3.5; stroke-linecap: round; }
+  .arc { font-family: var(--latin); font-size: 36px; letter-spacing: .2em; fill: var(--gold); text-transform: uppercase; }
+  .brand { top: 272px; } .tag { top: 256px; border-radius: 27px; }
+  .badge { position: absolute; width: 212px; height: 212px; border-radius: 50%; background: var(--gold); color: #fff; right: 62px; top: 905px;
+           display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 25px; line-height: 1.45; letter-spacing: .04em; text-align: center; }
+  .badge::before { content: ""; position: absolute; inset: 9px; border: 2px solid rgba(255,255,255,.75); border-radius: 50%; }
+  .badge b { font-family: var(--latin); font-weight: 400; font-size: 62px; line-height: 1.15; letter-spacing: 0; }
+  .badge b.s2 { font-size: 46px; }
+  .bird { position: absolute; height: 112px; }
+  .arch .bird { left: 152px; top: 938px; } .blob .bird { left: 112px; top: 916px; } .wave .bird { left: 130px; top: 929px; }
+  .text { position: absolute; left: 80px; right: 80px; top: 1094px; height: 400px; display: flex; flex-direction: column; justify-content: center; }
+  .title { font-size: 78px; letter-spacing: .05em; line-height: 1.25; }
+  .title small { font-size: 50px; letter-spacing: .08em; }
+  .lead { font-size: 33px; line-height: 1.7; letter-spacing: .04em; margin-top: 22px; }
+  .lead em { font-style: normal; color: #9A7322; font-weight: 700; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 30px; font-size: 32px; line-height: 1.5; padding: 13px 0; }
+  .row + .row { border-top: 2px dotted var(--line); } .title + .row { margin-top: 12px; }
+  .row b { font-family: var(--latin); font-weight: 400; font-size: 44px; white-space: nowrap; }
+  .row.two { justify-content: flex-start; gap: 90px; }
+  .note { position: absolute; left: 80px; top: 1052px; font-size: 21px; letter-spacing: .06em; opacity: .75; }
+  .arch .note { top: 1078px; }
+  .footer { bottom: 352px; }
 </style></head>
-<body>
-  <div class="photo" style="background-image:url('{{PHOTO}}')"></div>
+<body class="{{SHAPE}}">
+  <svg class="art" viewBox="0 0 1080 1920">
+    <defs>
+      <clipPath id="arch"><path d="M110 1030 V820 C110 560 300 420 540 420 S970 560 970 820 V1030 C 830 1075, 700 985, 540 1012 S 260 1075, 110 1030 Z"/></clipPath>
+      <clipPath id="blob"><path d="M78 760 C40 560 210 428 430 424 C640 420 760 372 900 470 C1040 570 1030 800 960 920 C880 1050 700 1000 520 1022 C330 1046 120 990 78 760 Z"/></clipPath>
+      <clipPath id="wave"><path d="M0 470 C 200 380, 400 400, 600 450 S 920 500, 1080 410 V 990 C 900 1060, 700 1030, 500 990 S 180 960, 0 1040 Z"/></clipPath>
+      <path id="t-arch" d="M72 800 C72 530 280 382 540 382 S1008 530 1008 800"/>
+      <path id="t-blob" d="M44 700 C40 530 200 392 430 386 C640 380 770 334 915 430 C1000 490 1040 580 1046 680"/>
+      <path id="t-wave" d="M0 432 C 200 342, 400 362, 600 412 S 920 462, 1080 372"/>
+    </defs>
+    <path d="M-20 980 C 200 760, 420 900, 560 760 S 900 560, 1100 700 V1300 C 900 1180, 700 1290, 480 1230 S 160 1180, -20 1290 Z" fill="#EADFCB" opacity=".75"/>
+    <path d="M0 1490 C 220 1430, 420 1500, 620 1514 S 940 1500, 1080 1440 V1920 H0 Z" fill="#EADFCB"/>
+    <path class="gold" d="M0 1474 C 220 1414, 420 1484, 620 1498 S 940 1484, 1080 1424"/>
+    <image class="s s-arch" clip-path="url(#arch)" href="{{PHOTO}}" x="110" y="420" width="860" height="650" preserveAspectRatio="{{FOCUS}} slice"/>
+    <image class="s s-blob" clip-path="url(#blob)" href="{{PHOTO}}" x="50" y="405" width="990" height="640" preserveAspectRatio="{{FOCUS}} slice"/>
+    <image class="s s-wave" clip-path="url(#wave)" href="{{PHOTO}}" x="0" y="385" width="1080" height="665" preserveAspectRatio="{{FOCUS}} slice"/>
+    <path class="gold s s-arch" d="M60 1062 C 200 1085, 300 1010, 540 1030 S 860 1085, 1020 1040"/>
+    <path class="gold s s-blob" d="M40 800 C 90 1010, 300 1066, 520 1042 S 860 1060, 975 940"/>
+    <path class="gold s s-wave" d="M0 1058 C 180 980, 320 980, 500 1008 S 900 1078, 1080 1008"/>
+    <text class="arc s s-arch" text-anchor="middle"><textPath href="#t-arch" startOffset="50%">{{EN}}</textPath></text>
+    <text class="arc s s-blob" text-anchor="middle"><textPath href="#t-blob" startOffset="48%">{{EN}}</textPath></text>
+    <text class="arc s s-wave" text-anchor="middle"><textPath href="#t-wave" startOffset="42%">{{EN}}</textPath></text>
+  </svg>
   <div class="brand">Hidamari Cafe</div>
   <div class="tag">MENU</div>
+  <img class="bird" src="../assets/{{BIRD}}">
+  <div class="badge">{{BADGE}}</div>
+  <p class="note">{{NOTE}}</p>
   <div class="text">
-    <p class="en">{{EN}}</p>
     <h1 class="title display jp">{{TITLE}}</h1>
-    <p class="price">{{PRICE}}</p>
     {{BODY}}
   </div>
-  <div class="footer-rule"></div>
   <div class="footer">陽だまりcafe ｜ @hidamaricafe_morning</div>
 </body></html>
