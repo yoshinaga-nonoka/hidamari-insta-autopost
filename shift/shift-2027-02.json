@@ -16,7 +16,12 @@
   },
   "nudged_at": "2027-01-02T01:10:06.144502+09:00",
   "nudges": 0,
-  "pending": null,
+  "pending": {
+    "upto": "1588745043693412394",
+    "at": "2027-01-02T11:26:17.746203+09:00",
+    "tries": 1,
+    "failed": false
+  },
   "answer_sha": "47b78b503bac5bdbdcc5c0bc65cb7647aa1e5508c6d0cac1c25504aa5c332241",
   "told": "1588590147388182751"
 }
