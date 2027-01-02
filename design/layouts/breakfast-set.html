@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!-- 朝ごはんセットまとめの2枚目以降: 1セット1ページ。メニュー名の左に提供日を大きく入れる。
+     差し替え: {{PHOTO}} / {{DATE}}=01.09 / {{DOW}}=SAT / {{MAIN}}=メインのメニュー名 / {{SIDES}}=添えもの（<br> で改行、3行まで）
+              {{BIRD}}=bird-left.svg か bird-right.svg（ページごとに交互） -->
+<html lang="ja"><head><meta charset="utf-8"><link rel="stylesheet" href="../base.css">
+<style>
+  .photos { position: absolute; left: 0; right: 0; top: 0; height: 1000px; background-color: var(--kinari); }
+  .shade { position: absolute; left: 0; right: 0; top: 0; height: 200px; background: linear-gradient(to bottom, rgba(30,22,14,.5), rgba(30,22,14,0)); }
+  .brand, .tag { color: #fff; }
+  .curve { position: absolute; left: 0; top: 900px; width: 1080px; height: 450px; }
+  .bird { position: absolute; right: 85px; top: 853px; height: 110px; }
+  .row { position: absolute; left: 60px; right: 50px; top: 1030px; height: 180px; display: flex; align-items: stretch; }
+  .date { width: 235px; flex: none; border-right: 2px solid var(--line); font-family: var(--latin); }
+  .date b { display: block; font-weight: 400; font-size: 82px; font-variant-numeric: lining-nums; line-height: 1.15; letter-spacing: -.01em; }
+  .date span { font-size: 32px; letter-spacing: .12em; color: var(--gold); }
+  .menu { padding-left: 40px; flex: 1; min-width: 0; }
+  .main { font-size: 52px; letter-spacing: .05em; line-height: 1.25; }
+  .sides { font-size: 27px; letter-spacing: .05em; line-height: 1.6; margin-top: 8px; }
+</style></head>
+<body>
+  <div class="photos photo" style="background-image:url('{{PHOTO}}')"></div>
+  <div class="shade"></div>
+  <svg class="curve" viewBox="0 0 1080 450"><path d="M0 75 C 260 -5, 420 45, 600 78 S 900 110, 1080 62 V450 H0 Z" fill="#F5F0E8"/>
+    <path d="M0 62 C 260 -20, 420 30, 600 64 S 900 96, 1080 44" fill="none" stroke="#C89C3A" stroke-width="4"/></svg>
+  <img class="bird" src="../assets/{{BIRD}}">
+  <div class="brand">Hidamari Cafe</div>
+  <div class="tag">REPORT</div>
+  <div class="row">
+    <div class="date"><b>{{DATE}}</b><span>{{DOW}}</span></div>
+    <div class="menu">
+      <h1 class="main display">{{MAIN}}</h1>
+      <p class="sides">{{SIDES}}</p>
+    </div>
+  </div>
+  <div class="footer-rule"></div>
+  <div class="footer">陽だまりcafe ｜ @hidamaricafe_morning</div>
+</body></html>
