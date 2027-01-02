@@ -33,6 +33,15 @@ Canva で作っても、この HTML で自動生成しても同じ見た目に�
 ### カルーセル
 - 1枚目だけ、上の表のレイアウトでデザインする。2枚目以降は `python3 design/media.py photo <写真> images/<投稿ID>-N.jpg` で 4:5 に切り抜いた写真をそのまま使う。
 
+### 朝ごはんセットまとめ（月・週）
+1/4 の投稿のデザイン（1/2 ののか指定）にそろえる。
+- 1枚目は `breakfast-cover`: 各セットの写真を最大4枚並べる（`nN` はセットの数）。META は `GOOD MORNING ｜ vol.N ｜ 2027.01.09–01.11`（その週に出した最初と最後の日。月のまとめは `2026.12`）、TITLE は台帳の見出し。鳥は2羽。
+- 2枚目以降は `breakfast-set`: 1セット1ページ、提供日順。メニュー名の左に提供日を大きく入れ、鳥は1羽をページごとに左向き・右向きで交互に。
+- 1セットしかない週も、1枚目（`n1`）と2枚目を作る。
+- 鳥は `design/assets/bird-*.svg`（ののかのイラスト）だけを使い、写真の下の金の曲線に止まらせる。
+- メニュー名や提供日が分からないセットは、推測で書かずに聞く。
+- `post.html` のほかに `post2.html` … を作り、どれも `sources` に入れる。`../assets/` は `../../assets/` に直す。
+
 ## 種別とレイアウト
 フィードは下の表のレイアウト、ストーリーとリールのカバーは同じ TAG・英字で `story`（写真あり）か `story-notice`（写真なし）を使う。
 
@@ -42,7 +51,8 @@ Canva で作っても、この HTML で自動生成しても同じ見た目に�
 | お知らせ（休業・臨時休業など期間があるもの） | `notice-period` | NEWS | なし（TITLE に「年末年始休業の<br>お知らせ」など、LABEL に「休業期間」、FROM/TO に日付と曜日） | なし（ROW に再開日と営業時間、NOTE に一言） |
 | お知らせ（月の営業カレンダー） | `design/month_calendar.py` で作る（手順は `SHIFT_TASK.md`） | なし | なし | なし |
 | イベント | `event` | EVENT | なし（DATE `12.20`、DOW `SAT`、TIME `8:00–12:00`） | なし（SUB にコラボ先や場所） |
-| 営業報告 | `magazine` | REPORT | GOOD / MORNING | `vol.N ｜ 2026.12.06 SAT` |
+| 営業報告（朝ごはんセットまとめ） | 上の「朝ごはんセットまとめ」 | REPORT | なし | なし |
+| 営業報告（それ以外） | `magazine` | REPORT | GOOD / MORNING | `vol.N ｜ 2026.12.06 SAT` |
 | 新メニュー | `magazine` | NEW MENU | NEW / MENU | `680円（税込）` |
 | 季節限定 | `magazine` | SEASONAL | WINTER / SPECIAL（季節に合わせて SPRING / SUMMER / AUTUMN） | `680円（税込）` |
 | 日常・スタッフ | `magazine` | DIARY | GOOD / MORNING | `2026.12.06 SAT` |
